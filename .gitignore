@@ -2,3 +2,4 @@ servidor/config.php
 *.sqlite
 /teste/tmp/
 .DS_Store
+servidor/chave.key

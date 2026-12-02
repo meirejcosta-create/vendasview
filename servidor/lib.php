@@ -102,7 +102,21 @@ function gravar_meta(PDO $pdo, string $k, string $v): void
 
 function chave(): string
 {
-    $k = base64_decode((string)cfg('chave'), true);
+    static $k = null;
+    if ($k !== null) {
+        return $k;
+    }
+    $txt = (string)cfg('chave');
+    if ($txt === '') {
+        // Sem chave no config: usa (ou cria na primeira vez) o arquivo chave.key ao lado deste código.
+        $arq = cfg('arquivo_chave') ?: __DIR__ . '/chave.key';
+        if (!is_file($arq)) {
+            file_put_contents($arq, base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), LOCK_EX);
+            @chmod($arq, 0600);
+        }
+        $txt = trim((string)file_get_contents($arq));
+    }
+    $k = base64_decode($txt, true);
     if ($k === false || strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
         throw new RuntimeException('chave inválida no config.php');
     }

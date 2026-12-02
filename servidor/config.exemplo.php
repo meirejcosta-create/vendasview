@@ -7,9 +7,9 @@ return [
     'db_user' => 'USUARIO_DO_BANCO',
     'db_pass' => 'SENHA_DO_BANCO',
 
-    // Chave de 32 bytes em base64 para criptografar as credenciais das plataformas.
-    // Gerar com: php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
-    'chave' => 'COLOQUE_AQUI',
+    // Chave para criptografar as credenciais das plataformas. Deixe vazio: o app cria
+    // sozinho o arquivo chave.key ao lado do código na primeira vez. Guarde uma cópia dele.
+    'chave' => '',
 
     // Quem pode entrar na etapa 1 (lista fechada). E-mails em minúsculas.
     'usuarios_iniciais' => [

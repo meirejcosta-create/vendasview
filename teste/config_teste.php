@@ -2,7 +2,7 @@
 $tmp = __DIR__ . '/tmp';
 return [
     'db_dsn' => 'sqlite:' . $tmp . '/teste.sqlite', 'db_user' => null, 'db_pass' => null,
-    'chave' => base64_encode(str_repeat('k', 32)),
+    'chave' => '', 'arquivo_chave' => $tmp . '/chave.key',
     'usuarios_iniciais' => [['email' => 'dona@exemplo.com', 'nome' => 'Dona Teste', 'empresas' => []]],
     'email_de' => 'VendasView <nao-responda@exemplo.com>',
     'url_app' => 'http://127.0.0.1:8781/app',
