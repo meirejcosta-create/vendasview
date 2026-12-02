@@ -69,7 +69,7 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
     <h1 id="hConectar">Ligar sua plataforma de vendas</h1>
     <p>O VendasView só <b>lê</b> suas vendas. Ele não muda nada na sua conta. Você faz isso uma vez só para cada plataforma.</p>
     <p class="ligada" id="pLigadas" hidden></p>
-    <div class="tabs" role="group" aria-label="Plataforma"><button type="button" data-plat="hotmart" aria-pressed="true">Hotmart</button><button type="button" data-plat="kiwify" aria-pressed="false">Kiwify</button></div>
+    <div class="tabs" role="group" aria-label="Plataforma"><button type="button" data-plat="hotmart" aria-pressed="true">Hotmart</button><button type="button" data-plat="kiwify" aria-pressed="false">Kiwify</button><button type="button" data-plat="eduzz" aria-pressed="false">Eduzz</button></div>
     <div id="gHotmart">
     <ol>
       <li>Abra a <a href="https://app.hotmart.com/tools/credentials" target="_blank" rel="noopener">página de Credenciais da Hotmart</a> (Ferramentas, Credenciais Hotmart).</li>
@@ -90,7 +90,12 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
     <label for="iKsec">Client Secret</label><input id="iKsec" autocomplete="off" spellcheck="false">
     <label for="iKacc">Account ID</label><input id="iKacc" autocomplete="off" spellcheck="false">
     </div>
-    <p class="hint">Os códigos ficam guardados criptografados e nunca aparecem de novo na tela.</p>
+    <div id="gEduzz" hidden>
+    <p>Na Eduzz não precisa copiar código nenhum. Clique no botão, entre com o seu login da Eduzz e autorize o VendasView a <b>ler</b> suas vendas.</p>
+    <a class="go" id="aEduzz" href="eduzz.php" style="display:block;text-align:center;text-decoration:none;box-sizing:border-box">Conectar Eduzz</a>
+    <p class="hint" id="hEduzz">Depois de autorizar, a Eduzz traz você de volta para cá.</p>
+    </div>
+    <p class="hint" id="hCodigos">Os códigos ficam guardados criptografados e nunca aparecem de novo na tela.</p>
     <button class="go" type="submit" id="bLigar">Ligar Hotmart</button>
     <p class="err" id="eConectar" role="alert"></p>
     <button class="link" type="button" id="bPainel" hidden>Voltar ao painel</button>
@@ -112,16 +117,19 @@ loader=r'''const api=async(acao,dados)=>{const r=await fetch('api.php?acao='+aca
 const tela=id=>{$('gate').hidden=!id;['fEmail','fCodigo','fConectar','fEspera'].forEach(x=>$(x).hidden=x!==id);if(id){const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),50)}};
 const ocupado=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 let emailAtual='',espera=null;
-const NOME={hotmart:'Hotmart',kiwify:'Kiwify'};
-let conexoes=[],plat='hotmart';
-const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('bLigar').textContent='Ligar '+NOME[k];$('eConectar').textContent='';
+const NOME={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};
+let conexoes=[],plat='hotmart',eduzzOk=false;
+const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('gEduzz').hidden=k!=='eduzz';$('bLigar').hidden=$('hCodigos').hidden=k==='eduzz';$('bLigar').textContent='Ligar '+NOME[k];
+  if(k==='eduzz'){$('aEduzz').style.display=eduzzOk?'block':'none';$('hEduzz').textContent=eduzzOk?'Depois de autorizar, a Eduzz traz você de volta para cá.':'A conexão com a Eduzz está quase pronta. Em breve este botão aparece aqui.'}$('eConectar').textContent='';
   const ja=conexoes.find(c=>c.plataforma===k);$('hConectar').textContent=ja?`Trocar a chave da ${NOME[k]}`:'Ligar sua plataforma de vendas'};
 const abrirConectar=()=>{const ligadas=conexoes.map(c=>NOME[c.plataforma]||c.plataforma);
-  $('pLigadas').hidden=!ligadas.length;$('pLigadas').textContent=ligadas.length?'Já ligada: '+ligadas.join(' e ')+'.':'';
+  $('pLigadas').hidden=!ligadas.length;$('pLigadas').textContent=ligadas.length?(ligadas.length>1?'Já ligadas: ':'Já ligada: ')+ligadas.join(', ')+'.':'';
   $('bPainel').hidden=!conexoes.length;const tem=k=>conexoes.some(c=>c.plataforma===k);escolher(tem('hotmart')&&!tem('kiwify')?'kiwify':'hotmart');tela('fConectar')};
 async function iniciar(){
   let eu;try{eu=await api('eu')}catch(e){if(e.status===401){tela('fEmail');return}$('heroH').textContent=e.message;return}
-  conexoes=eu.conexoes;
+  conexoes=eu.conexoes;eduzzOk=!!eu.eduzz;
+  const qs=new URLSearchParams(location.search);if(qs.has('erro')||qs.has('ligada')){history.replaceState(null,'',location.pathname);if(qs.get('ligada'))toast(NOME[qs.get('ligada')]+' ligada. Buscando as vendas…')}
+  if(qs.has('erro')){abrirConectar();escolher('eduzz');$('eConectar').textContent=qs.get('erro');return}
   if(!conexoes.length){abrirConectar();return}
   if(!conexoes.some(c=>c.ultima_sync)){tela('fEspera');const er=conexoes.find(c=>c.erro);$('eEspera').textContent=er?er.erro:'';clearTimeout(espera);espera=setTimeout(iniciar,20000);return}
   tela(null);
@@ -130,9 +138,9 @@ async function iniciar(){
   $('aviso').hidden=!(avisos.length||novas.length);$('avisoTx').textContent=[...avisos,...novas].join(' ');
   if(novas.length){clearTimeout(espera);espera=setTimeout(iniciar,30000)}
   const j=await api('dados');D=j;
-  const nomes=conexoes.map(c=>NOME[c.plataforma]).join(' e ');
+  const ns=conexoes.map(c=>NOME[c.plataforma]),nomes=ns.length>1?ns.slice(0,-1).join(', ')+' e '+ns[ns.length-1]:ns[0];
   $('acct').textContent=`${nomes} de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
-  const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
+  const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:c.plataforma==='kiwify'?`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Eduzz (recomendado, traz os nomes dos coprodutores): cadastre este endereço no Console da Eduzz, em Webhooks, com o evento de comissão processada: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
   $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${wh}`;
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
   if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
@@ -159,7 +167,7 @@ troca=[
  ("['h','Hotmart (taxas)','--hot']","['h','Taxas da plataforma','--hot']"),
  ("let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',shown:100}","let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',pl:'all',shown:100}"),
  ("return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&","return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&"),
- ("const pname=id=>","const PLN={hotmart:'Hotmart',kiwify:'Kiwify'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];\nconst PL=()=>st.pl!=='all'?PLN[st.pl]:(plats().length===1?PLN[plats()[0]]:'Plataformas');\nconst pname=id=>"),
+ ("const pname=id=>","const PLN={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];\nconst PL=()=>st.pl!=='all'?PLN[st.pl]:(plats().length===1?PLN[plats()[0]]:'Plataformas');\nconst pname=id=>"),
  ("  $('fPer').innerHTML=","  const pls=plats();$('fPlat').innerHTML=pls.length>1?[['all','Todas as plataformas'],...pls.map(k=>[k,PLN[k]||k])].map(([k,l])=>`<button class=\"chip\" data-pl=\"${esc(k)}\" aria-pressed=\"${st.pl===k}\">${esc(l)}</button>`).join(''):'';\n  $('fPer').innerHTML="),
  ('<div class="chips" id="fPer"','<div class="chips" id="fPlat" role="group" aria-label="Plataforma"></div>\n  <div class="chips" id="fPer"'),
  ("dividido entre você, Hotmart, coprodutores e afiliados.","dividido entre você, taxas da plataforma, coprodutores e afiliados."),
@@ -168,7 +176,7 @@ troca=[
  ("{k:'dt',l:'Data',f:fdate},{k:'t',l:'Transação'}","{k:'dt',l:'Data',f:fdate},{k:'pl',l:'Plataforma',f:v=>esc(PLN[v]||v)},{k:'t',l:'Transação'}"),
  ("{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprod.'","{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprod.'"),
  ("já sem a taxa Hotmart, que foi","já sem a taxa da plataforma, que foi"),
- ("não é um produto da Hotmart.","não é um produto da Hotmart nem da Kiwify."),
+ ("não é um produto da Hotmart.","não é um produto da Hotmart, da Kiwify nem da Eduzz."),
  ("  const cur=e.target.closest('[data-cur]');","  const pl=e.target.closest('[data-pl]');if(pl){st.pl=pl.dataset.pl;st.shown=100;controls();render();return}\n  const cur=e.target.closest('[data-cur]');"),
  ("${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length","${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length"),
 ]

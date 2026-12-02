@@ -13,6 +13,45 @@ if (preg_match('#^/api/v1/mailboxes/([^/]+)/send$#', $u['path'], $m)) { // Mail 
     http_response_code($ok ? 204 : 401);
     exit;
 }
+if ($u['path'] === '/eduzz-accounts/oauth/authorize') { // Eduzz de mentira: tela de login que autoriza na hora
+    if (($q['client_id'] ?? '') !== 'ecid' || empty($q['redirectTo'])) { http_response_code(400); echo '{"erro":"app"}'; exit; }
+    header('Location: ' . $q['redirectTo'] . '?code=ecode-1', true, 302);
+    exit;
+}
+if ($u['path'] === '/eduzz-accounts/oauth/token') {
+    $f = json_decode(file_get_contents('php://input'), true) ?: [];
+    $ok = ($f['client_id'] ?? '') === 'ecid' && ($f['client_secret'] ?? '') === 'esec' && ($f['code'] ?? '') === 'ecode-1'
+        && ($f['grant_type'] ?? '') === 'authorization_code' && ($f['redirect_uri'] ?? '') === 'http://127.0.0.1:8781/app/eduzz.php';
+    http_response_code($ok ? 200 : 404);
+    echo json_encode($ok ? ['access_token' => 'etok-1', 'token_type' => 'bearer', 'expires_in' => 0, 'refresh_token' => null,
+        'user' => ['id' => 'u-uuid ', 'eduzzId' => 777, 'name' => 'Eu', 'email' => 'dona@exemplo.com']] : ['message' => 'Token não encontrado']);
+    exit;
+}
+if ($u['path'] === '/eduzz-api/myeduzz/v1/sales') {
+    if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer etok-1') { http_response_code(401); echo '{}'; exit; }
+    if (($q['referenceDate'] ?? '') !== 'paidAt' || !preg_match('/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/', $q['startDate'] ?? '')) { http_response_code(400); echo '{}'; exit; }
+    $ini = strtotime($q['startDate']); $fim = strtotime($q['endDate']);
+    $agora = (int)(getenv('AGORA_MS') ?: time() * 1000) / 1000;
+    $m = fn($v) => ['currency' => 'BRL', 'value' => $v];
+    $v = [ // id, dias atrás, status, produto, bruto, líquido, parceiros, afiliados, afiliado
+      ['9001', 3, 'paid', [55, 'Mentoria Edu'], 200, 120, 40, 20, 'Afi Edu'],
+      ['9002', 15, 'paid', [56, 'Ebook Edu'], 100, 90, 0, 0, null],
+      ['9003', 25, 'refunded', [56, 'Ebook Edu'], 100, 90, 0, 0, null],
+    ];
+    $sel = array_values(array_filter($v, function ($x) use ($agora, $ini, $fim) { $t = $agora - $x[1] * 86400; return $t >= $ini && $t < $fim; }));
+    $pg = max(1, (int)($q['page'] ?? 1));
+    $items = [];
+    foreach (array_slice($sel, $pg - 1, 1) as $x) {
+        $t = $agora - $x[1] * 86400;
+        $items[] = ['id' => $x[0], 'status' => $x[2], 'grossGain' => $m($x[4]), 'total' => $m($x[4]), 'netGain' => $m($x[5]),
+            'partnersGain' => $m($x[6]), 'affiliatesGain' => $m($x[7]), 'fee' => $m($x[4] - $x[5] - $x[6] - $x[7]), 'currency' => 'BRL',
+            'paidAt' => gmdate('Y-m-d\TH:i:s\Z', (int)$t), 'createdAt' => gmdate('Y-m-d\TH:i:s\Z', (int)$t - 60),
+            'affiliate' => $x[8] ? ['id' => '5', 'name' => $x[8]] : null, 'producer' => ['id' => 777, 'name' => 'Eu'],
+            'product' => ['id' => $x[3][0], 'name' => $x[3][1]], 'offer' => ['name' => 'Oferta 1']];
+    }
+    echo json_encode(['pages' => max(1, count($sel)), 'page' => $pg, 'itemsPerPage' => 1, 'totalItems' => count($sel), 'items' => $items]);
+    exit;
+}
 if (strpos($u['path'], '/kiwify/v1/') === 0) { // Kiwify de mentira (valores em centavos, como a API real)
     if ($u['path'] === '/kiwify/v1/oauth/token') {
         parse_str(file_get_contents('php://input'), $f);

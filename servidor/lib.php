@@ -2,7 +2,7 @@
 // VendasView: biblioteca do servidor (fica FORA do public_html).
 declare(strict_types=1);
 
-const VV_VERSAO_BANCO = 1;
+const VV_VERSAO_BANCO = 2;
 
 function cfg(?string $k = null)
 {
@@ -76,6 +76,14 @@ function migrar(PDO $pdo): void
         $pdo->exec('CREATE INDEX ' . ($sqlite ? 'IF NOT EXISTS ' : '') . 'vendas_data ON vendas (usuario_id, data)');
         $pdo->exec('CREATE INDEX ' . ($sqlite ? 'IF NOT EXISTS ' : '') . 'limites_chave ON limites (chave, criado)');
         gravar_meta($pdo, 'versao', '1');
+    }
+    if ($v < 2) {
+        // Nomes dos coprodutores da Eduzz, que só chegam pelo aviso de comissão processada.
+        $fim = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS eduzz_comissoes (
+            usuario_id INT NOT NULL, fatura VARCHAR(64) NOT NULL, dados TEXT NOT NULL, criado INT NOT NULL,
+            PRIMARY KEY (usuario_id, fatura))$fim");
+        gravar_meta($pdo, 'versao', '2');
     }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
@@ -266,7 +274,7 @@ function sair(?string $token): void
 
 function conexoes_do_usuario(int $uid): array
 {
-    $s = db()->prepare('SELECT id, plataforma, status, erro, ultima_sync, precisa_sync, inicial_ok, webhook_id FROM conexoes WHERE usuario_id=?');
+    $s = db()->prepare('SELECT id, plataforma, status, erro, ultima_sync, precisa_sync, inicial_ok, webhook_id FROM conexoes WHERE usuario_id=? ORDER BY id');
     $s->execute([$uid]);
     return $s->fetchAll();
 }
@@ -310,6 +318,87 @@ function gravar_conexao(int $uid, string $plataforma, string $blob, ?string $don
             VALUES (?, ?, ?, 'ok', ?, ?, 1, ?)")
             ->execute([$uid, $plataforma, $blob, bin2hex(random_bytes(16)), time(), $dono]);
     }
+}
+
+/* ---------- Eduzz: conexão pelo login da própria Eduzz (OAuth) ---------- */
+
+function eduzz_disponivel(): bool
+{
+    return (string)cfg('eduzz_client_id') !== '' && (string)cfg('eduzz_client_secret') !== '';
+}
+
+function eduzz_redirect(): string
+{
+    return rtrim((string)cfg('url_app'), '/') . '/eduzz.php';
+}
+
+function eduzz_url_login(): string
+{
+    $base = rtrim((string)(cfg('eduzz_accounts') ?: 'https://accounts.eduzz.com'), '/');
+    return $base . '/oauth/authorize?' . http_build_query([
+        'client_id' => cfg('eduzz_client_id'),
+        'responseType' => 'code',
+        'response_type' => 'code', // a documentação usa os dois nomes
+        'redirectTo' => eduzz_redirect(),
+    ]);
+}
+
+/** Troca o código que a Eduzz devolveu pelo token e salva a conexão. */
+function conectar_eduzz(int $uid, string $code): void
+{
+    $code = trim($code);
+    if ($code === '' || strlen($code) > 512) {
+        throw new DomainException('A Eduzz não mandou a autorização. Tente conectar de novo.');
+    }
+    $base = rtrim((string)(cfg('eduzz_accounts_api') ?: 'https://accounts-api.eduzz.com'), '/');
+    [$st, $j] = http_json('POST', $base . '/oauth/token', ['Content-Type: application/json', 'Accept: application/json'], (string)json_encode([
+        'client_id' => cfg('eduzz_client_id'),
+        'client_secret' => cfg('eduzz_client_secret'),
+        'code' => $code,
+        'redirect_uri' => eduzz_redirect(),
+        'grant_type' => 'authorization_code',
+    ]));
+    if ($st !== 200 || empty($j['access_token'])) {
+        throw new DomainException('A Eduzz não confirmou a autorização (código ' . $st . '). Tente conectar de novo.');
+    }
+    $user = (array)($j['user'] ?? []);
+    $eduzzId = (string)($user['eduzzId'] ?? $user['eduzz_id'] ?? '');
+    $cred = ['access_token' => $j['access_token'], 'eduzz_id' => $eduzzId, 'user_id' => trim((string)($user['id'] ?? ''))];
+    gravar_conexao($uid, 'eduzz', cifrar($cred), $eduzzId !== '' ? $eduzzId : null);
+}
+
+/** Guarda os nomes dos coprodutores e afiliados que a Eduzz manda no aviso "comissão processada". */
+function guardar_comissao_eduzz(string $webhookId, array $j): bool
+{
+    if (!preg_match('/^[a-f0-9]{32}$/', $webhookId) || ($j['event'] ?? '') !== 'myeduzz.commission_processed'
+        && ($j['event'] ?? '') !== 'commission_processed') {
+        return false;
+    }
+    $s = db()->prepare("SELECT usuario_id FROM conexoes WHERE webhook_id=? AND plataforma='eduzz'");
+    $s->execute([$webhookId]);
+    $uid = $s->fetchColumn();
+    $fatura = (string)($j['data']['invoiceId'] ?? '');
+    if (!$uid || $fatura === '' || strlen($fatura) > 64) {
+        return false;
+    }
+    $valor = function ($x) {
+        $c = is_array($x['commission'] ?? null) ? $x['commission'] : $x;
+        return round((float)($c['value'] ?? 0), 2);
+    };
+    $lista = function ($xs) use ($valor) {
+        $o = [];
+        foreach (array_slice((array)$xs, 0, 50) as $x) {
+            if (is_array($x)) {
+                $o[] = [mb_substr((string)($x['name'] ?? 'Sem nome'), 0, 190), $valor($x)];
+            }
+        }
+        return $o;
+    };
+    $com = (array)($j['data']['commissions'] ?? []);
+    $dados = json_encode(['coprodutores' => $lista($com['coproducers'] ?? []), 'afiliados' => $lista($com['affiliates'] ?? [])], JSON_UNESCAPED_UNICODE);
+    db()->prepare('DELETE FROM eduzz_comissoes WHERE usuario_id=? AND fatura=?')->execute([$uid, $fatura]);
+    db()->prepare('INSERT INTO eduzz_comissoes (usuario_id, fatura, dados, criado) VALUES (?,?,?,?)')->execute([$uid, $fatura, $dados, time()]);
+    return true;
 }
 
 function marcar_sync_por_webhook(string $webhookId): bool
@@ -740,6 +829,140 @@ function sincronizar_kiwify(array $con, ?int $agora = null): int
     return $total;
 }
 
+/* ---------- Eduzz (API oficial MyEduzz, só leitura) ---------- */
+
+function eduzz_todas(string $token, array $params): array
+{
+    $base = rtrim((string)(cfg('eduzz_api') ?: 'https://api.eduzz.com'), '/');
+    $itens = [];
+    $tam = 100;
+    for ($pg = 1; $pg <= 1000; $pg++) {
+        $url = $base . '/myeduzz/v1/sales?' . http_build_query($params + ['page' => $pg, 'itemsPerPage' => $tam]);
+        for ($t = 0; ; $t++) {
+            [$code, $j] = http_json('GET', $url, ['Authorization: Bearer ' . $token, 'Accept: application/json']);
+            if ($code === 429 && $t < 6) {
+                sleep(15); // limite da Eduzz: 30 pedidos por minuto
+                continue;
+            }
+            break;
+        }
+        if ($code === 401 || $code === 403) {
+            throw new DomainException('A Eduzz recusou o acesso às vendas (código ' . $code . '). Conecte a Eduzz de novo.');
+        }
+        if ($code !== 200) {
+            throw new RuntimeException("Eduzz respondeu $code em /myeduzz/v1/sales");
+        }
+        $lote = (array)($j['items'] ?? []);
+        foreach ($lote as $it) {
+            $itens[] = $it;
+        }
+        $paginas = (int)($j['pages'] ?? 0);
+        if (!$lote || ($paginas > 0 && $pg >= $paginas) || ($paginas === 0 && count($lote) < (int)($j['itemsPerPage'] ?? $tam))) {
+            return $itens;
+        }
+    }
+    throw new RuntimeException('Páginas demais na Eduzz');
+}
+
+/**
+ * Transforma vendas da Eduzz nas linhas do painel.
+ * Regras: bruto = grossGain (ou total); você = netGain; coprodutores = partnersGain; afiliados = affiliatesGain;
+ * Eduzz (taxas) = bruto menos as três partes. Só entram vendas pagas.
+ * Os nomes dos coprodutores vêm do aviso de comissão (tabela eduzz_comissoes) quando existir.
+ */
+function montar_linhas_eduzz(array $vendas, string $eduzzDono, array $nomes): array
+{
+    $v = fn($x) => is_array($x) ? (float)($x['value'] ?? 0) : (float)$x;
+    $linhas = [];
+    foreach ($vendas as $s) {
+        $id = (string)($s['id'] ?? '');
+        if ($id === '' || strtolower((string)($s['status'] ?? '')) !== 'paid') {
+            continue;
+        }
+        $moeda = strtoupper((string)($s['grossGain']['currency'] ?? $s['currency'] ?? 'BRL'));
+        $bruto = $v($s['grossGain'] ?? null) ?: $v($s['total'] ?? null);
+        $voce = $v($s['netGain'] ?? null);
+        $cop = $v($s['partnersGain'] ?? null);
+        $af = $v($s['affiliatesGain'] ?? null);
+        $taxa = max(0.0, $bruto - $voce - $cop - $af);
+        $cps = [];
+        $n = $nomes[$id] ?? null;
+        if ($cop > 0) {
+            if ($n && !empty($n['coprodutores'])) {
+                foreach ($n['coprodutores'] as $z) {
+                    $cps[] = [(string)$z[0], (float)$z[1], null];
+                }
+            } else {
+                $cps[] = ['Coprodutores (Eduzz)', round($cop, 2), null];
+            }
+        }
+        $liquido = $bruto - $taxa;
+        foreach ($cps as $i => $z) {
+            $cps[$i][2] = $liquido > 0 ? round($z[1] / $liquido * 100, 1) : null;
+        }
+        $produtor = (string)($s['producer']['id'] ?? '');
+        $deOutra = $eduzzDono !== '' && $produtor !== '' && $produtor !== $eduzzDono;
+        $quando = iso_para_ts($s['paidAt'] ?? null) ?: iso_para_ts($s['createdAt'] ?? null);
+        $linhas[] = [
+            'transacao' => substr($id, 0, 64),
+            'pedido_ms' => $quando * 1000,
+            'data' => date('Y-m-d', $quando),
+            'produto_id' => substr('e' . (string)($s['product']['id'] ?? ''), 0, 40),
+            'produto_nome' => (string)($s['product']['name'] ?? ''),
+            'oferta' => mb_substr((string)($s['offer']['name'] ?? ''), 0, 40),
+            'moeda' => $moeda,
+            'bruto' => round($bruto, 2),
+            'voce' => round($voce, 2),
+            'taxa' => round($taxa, 2),
+            'coprod' => round($cop, 2),
+            'afiliado' => round($af, 2),
+            'afiliado_nome' => $af > 0 ? (string)($s['affiliate']['name'] ?? 'Afiliado') : '',
+            'coprodutores' => json_encode($cps, JSON_UNESCAPED_UNICODE),
+            'produtor_ucode' => $deOutra ? 'outra-conta' : '',
+            'produtor_nome' => $deOutra ? (string)($s['producer']['name'] ?? '') : '',
+        ];
+    }
+    return $linhas;
+}
+
+/** Sincroniza uma conexão Eduzz pela data de pagamento. Primeira vez ~13 meses; depois 45 dias. */
+function sincronizar_eduzz(array $con, ?int $agora = null): int
+{
+    $agora = $agora ?? time();
+    $cred = decifrar($con['segredo']);
+    $uid = (int)$con['usuario_id'];
+    $s = db()->prepare('SELECT fatura, dados FROM eduzz_comissoes WHERE usuario_id=?');
+    $s->execute([$uid]);
+    $nomes = [];
+    foreach ($s->fetchAll() as $r) {
+        $nomes[$r['fatura']] = json_decode((string)$r['dados'], true);
+    }
+    $dias = $con['inicial_ok'] ? 45 : 400;
+    $inicio = $agora - $dias * 86400;
+    $total = 0;
+    for ($a = $inicio; $a < $agora; $a += 30 * 86400) {
+        $b = min($a + 30 * 86400, $agora);
+        $vendas = eduzz_todas((string)$cred['access_token'], [
+            'startDate' => gmdate('Y-m-d\TH:i:s\Z', $a), 'endDate' => gmdate('Y-m-d\TH:i:s\Z', $b), 'referenceDate' => 'paidAt',
+        ]);
+        $linhas = montar_linhas_eduzz($vendas, (string)($cred['eduzz_id'] ?? ''), $nomes);
+        db()->beginTransaction();
+        gravar_linhas($uid, 'eduzz', $linhas);
+        $ids = array_column($linhas, 'transacao');
+        $q = db()->prepare("SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma='eduzz' AND pedido_ms >= ? AND pedido_ms < ?");
+        $q->execute([$uid, $a * 1000, $b * 1000]);
+        $del = db()->prepare("DELETE FROM vendas WHERE usuario_id=? AND plataforma='eduzz' AND transacao=?");
+        foreach (array_diff($q->fetchAll(PDO::FETCH_COLUMN), $ids) as $t) {
+            $del->execute([$uid, $t]);
+        }
+        db()->commit();
+        $total += count($linhas);
+    }
+    db()->prepare("UPDATE conexoes SET ultima_sync=?, precisa_sync=0, inicial_ok=1, status='ok', erro=NULL WHERE id=?")
+        ->execute([$agora, $con['id']]);
+    return $total;
+}
+
 /** Roda pelo cron: sincroniza o que foi pedido ou está há mais de 1 hora sem atualizar. */
 function rodar_sincronizacoes(): array
 {
@@ -749,7 +972,8 @@ function rodar_sincronizacoes(): array
     foreach ($s->fetchAll() as $con) {
         try {
             $n = $con['plataforma'] === 'hotmart' ? sincronizar_hotmart($con)
-                : ($con['plataforma'] === 'kiwify' ? sincronizar_kiwify($con) : 0);
+                : ($con['plataforma'] === 'kiwify' ? sincronizar_kiwify($con)
+                : ($con['plataforma'] === 'eduzz' ? sincronizar_eduzz($con) : 0));
             $res[] = "conexao {$con['id']}: $n vendas";
         } catch (Throwable $e) {
             if (db()->inTransaction()) {
@@ -808,7 +1032,7 @@ function dados_do_painel(array $u): array
             : $r['produtor_ucode'] === 'outra-conta';
         if ($deOutra) {
             $k = $pid;
-            $souCo[$k] = $souCo[$k] ?? ['produto' => $r['produto_nome'], 'dono' => $r['produtor_nome'] ?: 'Outra conta Kiwify', 'b' => 0, 'v' => 0, 'desde' => $r['data']];
+            $souCo[$k] = $souCo[$k] ?? ['produto' => $r['produto_nome'], 'dono' => $r['produtor_nome'] ?: 'Outra conta', 'b' => 0, 'v' => 0, 'desde' => $r['data']];
             $souCo[$k]['b'] += (float)$r['bruto'];
             $souCo[$k]['v'] += (float)$r['voce'];
         } else {
