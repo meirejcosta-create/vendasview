@@ -77,7 +77,7 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
   </form>
   <form id="fConectar" hidden>
     <h1 id="hConectar">Ligar sua plataforma de vendas</h1>
-    <p>O VendasView só <b>lê</b> suas vendas. Não muda nada na sua conta e não mexe no seu dinheiro.</p>
+    <p id="pLe">O VendasView só <b>lê</b> suas vendas. Não muda nada na sua conta e não mexe no seu dinheiro.</p>
     <p class="ligada" id="pLigadas" hidden></p>
     <div class="tabs" role="group" aria-label="Plataforma"><button type="button" data-plat="hotmart" aria-pressed="true">Hotmart</button><button type="button" data-plat="kiwify" aria-pressed="false">Kiwify</button><button type="button" data-plat="eduzz" aria-pressed="false">Eduzz</button></div>
     <div id="gHotmart">
@@ -122,7 +122,7 @@ const ocupado=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 let emailAtual='',espera=null;
 const NOME={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};
 let conexoes=[],plat='hotmart',eduzzOk=false;
-const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('gEduzz').hidden=k!=='eduzz';$('bLigar').hidden=$('hCodigos').hidden=k==='eduzz';$('bLigar').textContent=k==='hotmart'?'Conectar minha Hotmart':'Ligar '+NOME[k];
+const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('gEduzz').hidden=k!=='eduzz';$('bLigar').hidden=k==='eduzz';$('hCodigos').hidden=$('pLe').hidden=k==='eduzz'||k==='hotmart';$('bLigar').textContent=k==='hotmart'?'Conectar minha Hotmart':'Ligar '+NOME[k];
   if(k==='eduzz'){$('aEduzz').style.display=eduzzOk?'block':'none';$('hEduzz').textContent=eduzzOk?'Depois de autorizar, a Eduzz traz você de volta para cá.':'A conexão com a Eduzz está quase pronta. Em breve este botão aparece aqui.'}$('eConectar').textContent='';
   const ja=conexoes.find(c=>c.plataforma===k);$('hConectar').textContent=ja?`Trocar a chave da ${NOME[k]}`:(k==='hotmart'?'Conecte sua Hotmart em 3 passos':'Ligar sua plataforma de vendas')};
 const abrirConectar=()=>{const ligadas=conexoes.map(c=>NOME[c.plataforma]||c.plataforma);
@@ -190,15 +190,16 @@ for a,b in troca:
     src=src.replace(a,b,1)
 
 
-# ---- Tela de ligar a Hotmart: textos do copy-base seção 20 (Content Creator + Offer & Lead Gen Strategist) e ilustrações ----
+# ---- Tela de ligar a Hotmart: textos do copy-base seção 22 (Offer & Lead Gen Strategist + Content Creator) e ilustrações ----
 TXT={
  'p1':'Abra a página de Credenciais da Hotmart e clique em <b>Criar credencial</b>.',
  'abrir':'Abrir Credenciais da Hotmart',
  'p2':'Marque <b>API Hotmart</b> e clique em <b>Criar credencial</b> de novo.',
- 'p3':'Copie o código <b>Basic</b> e cole no campo abaixo. Só ele basta: o resto o VendasView entende sozinho.',
+ 'p3':'Copie o código <b>Basic</b> antes de fechar a janela, porque a Hotmart mostra ele uma vez só. Cole no campo abaixo. Só ele basta.',
  'rotulo':'Código Basic da Hotmart',
  'placeholder':'Cole aqui o código Basic',
- 'dica':'Fechou a janela antes de copiar? Tudo bem. A Hotmart mostra o código uma vez só: apague essa credencial e crie outra.',
+ 'seguranca':'O VendasView só lê suas vendas. Não muda nada na sua conta.',
+ 'dica':'Fechou a janela antes de copiar? Tudo bem: apague essa credencial na Hotmart e crie outra.',
  'ajuda':'Travou em algum passo? Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> que a gente te ajuda.',
 }
 G='#a8802a'
@@ -232,7 +233,7 @@ IL3=tela('<rect x="16" y="30" width="288" height="132" rx="10" fill="#fff" strok
 HOT=(f'<ol class="passos"><li><p>{TXT["p1"]}</p><a class="abrir" href="https://app.hotmart.com/tools/credentials" target="_blank" rel="noopener">{TXT["abrir"]} ↗</a>{IL1}</li>'
      f'<li><p>{TXT["p2"]}</p>{IL2}</li><li><p>{TXT["p3"]}</p>{IL3}</li></ol>'
      f'<label for="iBasic">{TXT["rotulo"]}</label><textarea id="iBasic" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="{TXT["placeholder"]}"></textarea>'
-     f'<p class="hint">{TXT["dica"]}</p><p class="hint">{TXT["ajuda"]}</p>')
+     f'<p class="hint">{TXT["seguranca"]}</p><p class="hint">{TXT["dica"]}</p><p class="hint">{TXT["ajuda"]}</p>')
 src=src.replace('__HOTMART__',HOT,1)
 
 # Períodos longos para os planos Plus e Premium, e o mesmo mês em outros anos
