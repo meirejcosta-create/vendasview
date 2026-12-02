@@ -1,0 +1,4 @@
+servidor/config.php
+*.sqlite
+/teste/tmp/
+.DS_Store

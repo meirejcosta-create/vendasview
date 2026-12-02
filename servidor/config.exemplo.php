@@ -1,0 +1,27 @@
+<?php
+// Copie para config.php (no servidor, FORA do public_html) e preencha.
+// Nunca envie o config.php para o GitHub.
+return [
+    // Banco de dados MySQL da Hostinger (do próprio site, conecta em 127.0.0.1)
+    'db_dsn'  => 'mysql:host=127.0.0.1;port=3306;dbname=NOME_DO_BANCO;charset=utf8mb4',
+    'db_user' => 'USUARIO_DO_BANCO',
+    'db_pass' => 'SENHA_DO_BANCO',
+
+    // Chave de 32 bytes em base64 para criptografar as credenciais das plataformas.
+    // Gerar com: php -r "echo base64_encode(random_bytes(32)), PHP_EOL;"
+    'chave' => 'COLOQUE_AQUI',
+
+    // Quem pode entrar na etapa 1 (lista fechada). E-mails em minúsculas.
+    'usuarios_iniciais' => [
+        // ['email' => 'pessoa@exemplo.com', 'nome' => 'Nome'],
+    ],
+
+    // Remetente dos códigos de acesso
+    'email_de' => 'VendasView <nao-responda@vendasview.com>',
+
+    // Endereço público do app (sem barra no fim)
+    'url_app' => 'https://vendasview.com/app',
+
+    // Fuso das datas das vendas
+    'fuso' => 'America/Sao_Paulo',
+];

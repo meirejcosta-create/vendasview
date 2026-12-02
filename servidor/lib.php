@@ -1,0 +1,587 @@
+<?php
+// VendasView: biblioteca do servidor (fica FORA do public_html).
+declare(strict_types=1);
+
+const VV_VERSAO_BANCO = 1;
+
+function cfg(?string $k = null)
+{
+    static $c = null;
+    if ($c === null) {
+        $arq = getenv('VV_CONFIG') ?: __DIR__ . '/config.php';
+        if (!is_file($arq)) {
+            throw new RuntimeException('config.php não encontrado');
+        }
+        $c = require $arq;
+        date_default_timezone_set($c['fuso'] ?? 'America/Sao_Paulo');
+    }
+    return $k === null ? $c : ($c[$k] ?? null);
+}
+
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo) {
+        return $pdo;
+    }
+    $pdo = new PDO(cfg('db_dsn'), cfg('db_user'), cfg('db_pass'), [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+    migrar($pdo);
+    return $pdo;
+}
+
+function e_sqlite(): bool
+{
+    return db()->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+}
+
+function migrar(PDO $pdo): void
+{
+    $sqlite = $pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'sqlite';
+    $pdo->exec('CREATE TABLE IF NOT EXISTS vv_meta (chave VARCHAR(40) PRIMARY KEY, valor TEXT)');
+    $v = (int)($pdo->query("SELECT valor FROM vv_meta WHERE chave='versao'")->fetchColumn() ?: 0);
+    if ($v < 1) {
+        $id = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
+        $fim = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $blob = $sqlite ? 'BLOB' : 'MEDIUMBLOB';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS usuarios (
+            id $id, email VARCHAR(190) NOT NULL UNIQUE, nome VARCHAR(190) NOT NULL DEFAULT '',
+            empresas TEXT, criado INT NOT NULL)$fim");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS sessoes (
+            hash CHAR(64) PRIMARY KEY, usuario_id INT NOT NULL, expira INT NOT NULL)$fim");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS codigos (
+            id $id, usuario_id INT NOT NULL, hash CHAR(64) NOT NULL, expira INT NOT NULL,
+            tentativas INT NOT NULL DEFAULT 0, criado INT NOT NULL)$fim");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS limites (
+            id $id, chave VARCHAR(190) NOT NULL, criado INT NOT NULL)$fim");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS conexoes (
+            id $id, usuario_id INT NOT NULL, plataforma VARCHAR(20) NOT NULL, segredo $blob NOT NULL,
+            status VARCHAR(20) NOT NULL DEFAULT 'nova', erro TEXT, ucode_dono VARCHAR(80),
+            ultima_sync INT, precisa_sync INT NOT NULL DEFAULT 1, inicial_ok INT NOT NULL DEFAULT 0,
+            webhook_id CHAR(32) NOT NULL UNIQUE, criado INT NOT NULL,
+            UNIQUE (usuario_id, plataforma))$fim");
+        $pdo->exec("CREATE TABLE IF NOT EXISTS vendas (
+            usuario_id INT NOT NULL, plataforma VARCHAR(20) NOT NULL, transacao VARCHAR(64) NOT NULL,
+            pedido_ms BIGINT NOT NULL, data CHAR(10) NOT NULL, produto_id VARCHAR(40) NOT NULL,
+            produto_nome VARCHAR(255) NOT NULL DEFAULT '', oferta VARCHAR(40) NOT NULL DEFAULT '',
+            moeda CHAR(3) NOT NULL, bruto DECIMAL(14,2) NOT NULL, voce DECIMAL(14,2) NOT NULL,
+            taxa DECIMAL(14,2) NOT NULL, coprod DECIMAL(14,2) NOT NULL, afiliado DECIMAL(14,2) NOT NULL,
+            afiliado_nome VARCHAR(190) NOT NULL DEFAULT '', coprodutores TEXT,
+            produtor_ucode VARCHAR(80) NOT NULL DEFAULT '', produtor_nome VARCHAR(190) NOT NULL DEFAULT '',
+            atualizado INT NOT NULL,
+            PRIMARY KEY (usuario_id, plataforma, transacao))$fim");
+        $pdo->exec('CREATE INDEX ' . ($sqlite ? 'IF NOT EXISTS ' : '') . 'vendas_data ON vendas (usuario_id, data)');
+        $pdo->exec('CREATE INDEX ' . ($sqlite ? 'IF NOT EXISTS ' : '') . 'limites_chave ON limites (chave, criado)');
+        gravar_meta($pdo, 'versao', '1');
+    }
+    // Usuários da lista fechada (etapa 1)
+    foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
+        $email = strtolower(trim($u['email'] ?? ''));
+        if ($email === '') {
+            continue;
+        }
+        $s = $pdo->prepare('SELECT id FROM usuarios WHERE email=?');
+        $s->execute([$email]);
+        if (!$s->fetchColumn()) {
+            $pdo->prepare('INSERT INTO usuarios (email, nome, empresas, criado) VALUES (?,?,?,?)')
+                ->execute([$email, (string)($u['nome'] ?? ''), json_encode($u['empresas'] ?? []), time()]);
+        }
+    }
+}
+
+function gravar_meta(PDO $pdo, string $k, string $v): void
+{
+    $pdo->prepare('DELETE FROM vv_meta WHERE chave=?')->execute([$k]);
+    $pdo->prepare('INSERT INTO vv_meta (chave, valor) VALUES (?,?)')->execute([$k, $v]);
+}
+
+/* ---------- criptografia das credenciais ---------- */
+
+function chave(): string
+{
+    $k = base64_decode((string)cfg('chave'), true);
+    if ($k === false || strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
+        throw new RuntimeException('chave inválida no config.php');
+    }
+    return $k;
+}
+
+function cifrar(array $dados): string
+{
+    $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    return $n . sodium_crypto_secretbox(json_encode($dados), $n, chave());
+}
+
+function decifrar(string $blob): array
+{
+    $n = substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $c = substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
+    $p = sodium_crypto_secretbox_open($c, $n, chave());
+    if ($p === false) {
+        throw new RuntimeException('não foi possível abrir a credencial');
+    }
+    return json_decode($p, true);
+}
+
+/* ---------- limites de tentativas ---------- */
+
+function limite(string $chave, int $max, int $janela): bool
+{
+    $agora = time();
+    db()->prepare('DELETE FROM limites WHERE criado < ?')->execute([$agora - 86400]);
+    $s = db()->prepare('SELECT COUNT(*) FROM limites WHERE chave=? AND criado > ?');
+    $s->execute([$chave, $agora - $janela]);
+    if ((int)$s->fetchColumn() >= $max) {
+        return false;
+    }
+    db()->prepare('INSERT INTO limites (chave, criado) VALUES (?,?)')->execute([$chave, $agora]);
+    return true;
+}
+
+/* ---------- login por código no e-mail ---------- */
+
+const VV_COOKIE = 'vv_sessao';
+const VV_SESSAO_DIAS = 30;
+
+function pedir_codigo(string $email, string $ip): void
+{
+    $email = strtolower(trim($email));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return;
+    }
+    if (!limite('ip:' . $ip, 20, 3600) || !limite('email:' . $email, 5, 3600)) {
+        throw new DomainException('Muitos pedidos de código. Espere alguns minutos e tente de novo.');
+    }
+    $s = db()->prepare('SELECT id, nome FROM usuarios WHERE email=?');
+    $s->execute([$email]);
+    $u = $s->fetch();
+    if (!$u) {
+        return; // não revela se o e-mail existe
+    }
+    $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    db()->prepare('DELETE FROM codigos WHERE usuario_id=?')->execute([$u['id']]);
+    db()->prepare('INSERT INTO codigos (usuario_id, hash, expira, criado) VALUES (?,?,?,?)')
+        ->execute([$u['id'], hash('sha256', $codigo), time() + 600, time()]);
+    enviar_email(
+        $email,
+        "Seu código do VendasView: $codigo",
+        "Olá" . ($u['nome'] ? ', ' . $u['nome'] : '') . "!\n\n" .
+        "Seu código para entrar no VendasView é: $codigo\n\n" .
+        "Ele vale por 10 minutos. Se não foi você que pediu, é só ignorar este e-mail.\n\nVendasView"
+    );
+}
+
+function enviar_email(string $para, string $assunto, string $texto): void
+{
+    if ($arq = cfg('emails_em_arquivo')) { // usado só nos testes
+        file_put_contents($arq, json_encode(['para' => $para, 'assunto' => $assunto, 'texto' => $texto]) . "\n", FILE_APPEND);
+        return;
+    }
+    $de = (string)cfg('email_de');
+    $cab = "From: $de\r\nContent-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";
+    $assunto = '=?UTF-8?B?' . base64_encode($assunto) . '?=';
+    if (!mail($para, $assunto, $texto, $cab)) {
+        throw new RuntimeException('Não consegui enviar o e-mail agora.');
+    }
+}
+
+function entrar(string $email, string $codigo): array
+{
+    $email = strtolower(trim($email));
+    $codigo = preg_replace('/\D/', '', $codigo);
+    $s = db()->prepare('SELECT c.id, c.hash, c.expira, c.tentativas, u.id AS uid
+        FROM codigos c JOIN usuarios u ON u.id=c.usuario_id WHERE u.email=?');
+    $s->execute([$email]);
+    $c = $s->fetch();
+    if (!$c || $c['expira'] < time() || $c['tentativas'] >= 5) {
+        throw new DomainException('Código vencido. Peça um novo.');
+    }
+    if (!hash_equals($c['hash'], hash('sha256', $codigo))) {
+        db()->prepare('UPDATE codigos SET tentativas=tentativas+1 WHERE id=?')->execute([$c['id']]);
+        throw new DomainException('Código errado. Confira no e-mail e tente de novo.');
+    }
+    db()->prepare('DELETE FROM codigos WHERE id=?')->execute([$c['id']]);
+    $token = bin2hex(random_bytes(32));
+    $exp = time() + VV_SESSAO_DIAS * 86400;
+    db()->prepare('DELETE FROM sessoes WHERE expira < ?')->execute([time()]);
+    db()->prepare('INSERT INTO sessoes (hash, usuario_id, expira) VALUES (?,?,?)')
+        ->execute([hash('sha256', $token), $c['uid'], $exp]);
+    return [$token, $exp];
+}
+
+function usuario_da_sessao(?string $token): ?array
+{
+    if (!$token || !preg_match('/^[a-f0-9]{64}$/', $token)) {
+        return null;
+    }
+    $s = db()->prepare('SELECT u.* FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.hash=? AND s.expira > ?');
+    $s->execute([hash('sha256', $token), time()]);
+    return $s->fetch() ?: null;
+}
+
+function sair(?string $token): void
+{
+    if ($token) {
+        db()->prepare('DELETE FROM sessoes WHERE hash=?')->execute([hash('sha256', $token)]);
+    }
+}
+
+/* ---------- conexões com plataformas ---------- */
+
+function conexoes_do_usuario(int $uid): array
+{
+    $s = db()->prepare('SELECT id, plataforma, status, erro, ultima_sync, precisa_sync, inicial_ok, webhook_id FROM conexoes WHERE usuario_id=?');
+    $s->execute([$uid]);
+    return $s->fetchAll();
+}
+
+function salvar_conexao_hotmart(int $uid, string $clientId, string $clientSecret, string $basic): void
+{
+    $clientId = trim($clientId);
+    $clientSecret = trim($clientSecret);
+    $basic = trim(preg_replace('/^Basic\s+/i', '', trim($basic)));
+    if ($clientId === '' || $clientSecret === '' || $basic === '') {
+        throw new DomainException('Preencha os três campos com as credenciais da Hotmart.');
+    }
+    $cred = ['client_id' => $clientId, 'client_secret' => $clientSecret, 'basic' => $basic];
+    hotmart_token($cred, true); // testa antes de salvar
+    $blob = cifrar($cred);
+    $s = db()->prepare("SELECT id FROM conexoes WHERE usuario_id=? AND plataforma='hotmart'");
+    $s->execute([$uid]);
+    if ($id = $s->fetchColumn()) {
+        db()->prepare("UPDATE conexoes SET segredo=?, status='ok', erro=NULL, precisa_sync=1 WHERE id=?")
+            ->execute([$blob, $id]);
+    } else {
+        db()->prepare("INSERT INTO conexoes (usuario_id, plataforma, segredo, status, webhook_id, criado, precisa_sync)
+            VALUES (?, 'hotmart', ?, 'ok', ?, ?, 1)")
+            ->execute([$uid, $blob, bin2hex(random_bytes(16)), time()]);
+    }
+}
+
+function marcar_sync_por_webhook(string $webhookId): bool
+{
+    if (!preg_match('/^[a-f0-9]{32}$/', $webhookId)) {
+        return false;
+    }
+    $s = db()->prepare('UPDATE conexoes SET precisa_sync=1 WHERE webhook_id=?');
+    $s->execute([$webhookId]);
+    return $s->rowCount() > 0;
+}
+
+/* ---------- Hotmart ---------- */
+
+function http_json(string $metodo, string $url, array $cab, ?string $corpo = null): array
+{
+    $ch = curl_init($url);
+    curl_setopt_array($ch, [
+        CURLOPT_CUSTOMREQUEST => $metodo,
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_HTTPHEADER => $cab,
+        CURLOPT_TIMEOUT => 60,
+        CURLOPT_CONNECTTIMEOUT => 15,
+    ]);
+    if ($corpo !== null) {
+        curl_setopt($ch, CURLOPT_POSTFIELDS, $corpo);
+    }
+    $r = curl_exec($ch);
+    $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);
+    $err = curl_error($ch);
+    curl_close($ch);
+    if ($r === false) {
+        throw new RuntimeException('Sem resposta da plataforma: ' . $err);
+    }
+    $j = json_decode((string)$r, true);
+    return [$code, is_array($j) ? $j : []];
+}
+
+function hotmart_token(array $cred, bool $teste = false): string
+{
+    $base = cfg('hotmart_auth') ?: 'https://api-sec-vlc.hotmart.com';
+    $url = $base . '/security/oauth/token?' . http_build_query([
+        'grant_type' => 'client_credentials',
+        'client_id' => $cred['client_id'],
+        'client_secret' => $cred['client_secret'],
+    ]);
+    [$code, $j] = http_json('POST', $url, ['Authorization: Basic ' . $cred['basic'], 'Content-Type: application/json']);
+    if ($code !== 200 || empty($j['access_token'])) {
+        throw new DomainException($teste
+            ? 'A Hotmart não aceitou essas credenciais. Confira se copiou o Client ID, o Client Secret e o Basic certinho.'
+            : 'A Hotmart recusou as credenciais (código ' . $code . ').');
+    }
+    return $j['access_token'];
+}
+
+/** Busca todas as páginas de um endpoint da Hotmart. */
+function hotmart_todas(string $token, string $caminho, array $params): array
+{
+    $base = cfg('hotmart_api') ?: 'https://developers.hotmart.com';
+    $itens = [];
+    $pagina = null;
+    $voltas = 0;
+    do {
+        $p = $params + ['max_results' => 500];
+        if ($pagina) {
+            $p['page_token'] = $pagina;
+        }
+        [$code, $j] = http_json('GET', $base . $caminho . '?' . http_build_query($p), [
+            'Authorization: Bearer ' . $token, 'Content-Type: application/json',
+        ]);
+        if ($code === 429) {
+            sleep(5);
+            continue;
+        }
+        if ($code !== 200) {
+            throw new RuntimeException("Hotmart respondeu $code em $caminho");
+        }
+        foreach ($j['items'] ?? [] as $it) {
+            $itens[] = $it;
+        }
+        $pagina = $j['page_info']['next_page_token'] ?? null;
+        if (++$voltas > 400) {
+            throw new RuntimeException('Páginas demais na Hotmart');
+        }
+    } while ($pagina);
+    return $itens;
+}
+
+function ms_para_data($ms): string
+{
+    return date('Y-m-d', (int)floor(((float)$ms) / 1000));
+}
+
+/**
+ * Transforma vendas + comissões da Hotmart nas linhas do painel.
+ * Regras:
+ *  - você = soma das comissões cujo ucode é o seu;
+ *  - coprodutores = comissões de PRODUCER/COPRODUCER de outras pessoas;
+ *  - afiliados = comissões AFFILIATE de outras pessoas;
+ *  - Hotmart (taxas) = bruto menos todas as comissões.
+ * Comissões pagas em outra moeda são convertidas para a moeda da venda pela taxa informada.
+ */
+function montar_linhas_hotmart(array $historico, array $comissoes, string $ucodeDono): array
+{
+    $porTransacao = [];
+    foreach ($comissoes as $c) {
+        if (!empty($c['transaction'])) {
+            $porTransacao[$c['transaction']] = $c;
+        }
+    }
+    $linhas = [];
+    foreach ($historico as $h) {
+        $p = $h['purchase'] ?? [];
+        $t = $p['transaction'] ?? null;
+        if (!$t) {
+            continue;
+        }
+        $moeda = strtoupper($p['price']['currency_code'] ?? 'BRL');
+        $bruto = (float)($p['price']['value'] ?? 0);
+        $voce = $cop = $af = 0.0;
+        $cps = [];
+        $afNome = '';
+        $com = $porTransacao[$t] ?? null;
+        $taxaCambio = (float)($com['exchange_rate_currency_payout'] ?? 0);
+        foreach (($com['commissions'] ?? []) as $c) {
+            $v = (float)($c['commission']['value'] ?? 0);
+            $cm = strtoupper($c['commission']['currency_code'] ?? $moeda);
+            if ($cm !== $moeda && $taxaCambio > 0) {
+                $v = $v / $taxaCambio;
+            }
+            $quem = $c['user'] ?? [];
+            $src = strtoupper($c['source'] ?? '');
+            if (($quem['ucode'] ?? '') === $ucodeDono && $ucodeDono !== '') {
+                $voce += $v;
+            } elseif ($src === 'AFFILIATE') {
+                $af += $v;
+                $afNome = (string)($quem['name'] ?? '');
+            } else {
+                $cop += $v;
+                $cps[] = [(string)($quem['name'] ?? 'Sem nome'), round($v, 2), null];
+            }
+        }
+        $taxa = max(0.0, $bruto - $voce - $cop - $af);
+        $liquido = $bruto - $taxa; // percentual de coprodução é sobre a venda já sem a taxa Hotmart
+        foreach ($cps as $i => $z) {
+            $cps[$i][2] = $liquido > 0 ? round($z[1] / $liquido * 100, 1) : null;
+        }
+        $pedidoMs = (float)($p['order_date'] ?? $p['approved_date'] ?? 0);
+        $linhas[] = [
+            'transacao' => $t,
+            'pedido_ms' => (int)$pedidoMs,
+            'data' => ms_para_data($p['approved_date'] ?? $pedidoMs),
+            'produto_id' => (string)($h['product']['id'] ?? ''),
+            'produto_nome' => (string)($h['product']['name'] ?? ''),
+            'oferta' => (string)($p['offer']['code'] ?? ''),
+            'moeda' => $moeda,
+            'bruto' => round($bruto, 2),
+            'voce' => round($voce, 2),
+            'taxa' => round($taxa, 2),
+            'coprod' => round($cop, 2),
+            'afiliado' => round($af, 2),
+            'afiliado_nome' => $afNome,
+            'coprodutores' => json_encode($cps, JSON_UNESCAPED_UNICODE),
+            'produtor_ucode' => (string)($h['producer']['ucode'] ?? ''),
+            'produtor_nome' => (string)($h['producer']['name'] ?? ''),
+        ];
+    }
+    return $linhas;
+}
+
+function descobrir_ucode_dono(array $historico): string
+{
+    $n = [];
+    foreach ($historico as $h) {
+        $u = $h['producer']['ucode'] ?? '';
+        if ($u !== '') {
+            $n[$u] = ($n[$u] ?? 0) + 1;
+        }
+    }
+    arsort($n);
+    return (string)(array_key_first($n) ?? '');
+}
+
+function gravar_linhas(int $uid, string $plataforma, array $linhas): void
+{
+    $cols = ['usuario_id', 'plataforma', 'transacao', 'pedido_ms', 'data', 'produto_id', 'produto_nome', 'oferta', 'moeda',
+        'bruto', 'voce', 'taxa', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome', 'atualizado'];
+    $upd = array_slice($cols, 3);
+    $sql = 'INSERT INTO vendas (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
+    if (e_sqlite()) {
+        $sql .= ' ON CONFLICT(usuario_id, plataforma, transacao) DO UPDATE SET ' . implode(',', array_map(fn($c) => "$c=excluded.$c", $upd));
+    } else {
+        $sql .= ' ON DUPLICATE KEY UPDATE ' . implode(',', array_map(fn($c) => "$c=VALUES($c)", $upd));
+    }
+    $st = db()->prepare($sql);
+    foreach ($linhas as $l) {
+        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c], array_slice($cols, 2, -1)), [time()]));
+    }
+}
+
+/**
+ * Sincroniza uma conexão Hotmart. Na primeira vez busca ~13 meses; depois, os últimos 45 dias.
+ * Vendas da janela que sumiram da Hotmart (reembolso, chargeback) saem do painel.
+ */
+function sincronizar_hotmart(array $con, ?int $agora = null): int
+{
+    $agora = $agora ?? time();
+    $cred = decifrar($con['segredo']);
+    $token = hotmart_token($cred);
+    $dias = $con['inicial_ok'] ? 45 : 400;
+    $inicio = $agora - $dias * 86400;
+    $total = 0;
+    $ucode = (string)($con['ucode_dono'] ?? '');
+    for ($a = $inicio; $a < $agora; $a += 30 * 86400) {
+        $b = min($a + 30 * 86400, $agora);
+        $params = ['start_date' => $a * 1000, 'end_date' => $b * 1000];
+        $hist = hotmart_todas($token, '/payments/api/v1/sales/history', $params);
+        if ($ucode === '' && $hist) {
+            $ucode = descobrir_ucode_dono($hist);
+            db()->prepare('UPDATE conexoes SET ucode_dono=? WHERE id=?')->execute([$ucode, $con['id']]);
+        }
+        $com = $hist ? hotmart_todas($token, '/payments/api/v1/sales/commissions', $params) : [];
+        $linhas = montar_linhas_hotmart($hist, $com, $ucode);
+        db()->beginTransaction();
+        gravar_linhas((int)$con['usuario_id'], 'hotmart', $linhas);
+        $ids = array_column($linhas, 'transacao');
+        $s = db()->prepare("SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma='hotmart' AND pedido_ms >= ? AND pedido_ms < ?");
+        $s->execute([$con['usuario_id'], $a * 1000, $b * 1000]);
+        $sobra = array_diff($s->fetchAll(PDO::FETCH_COLUMN), $ids);
+        $del = db()->prepare("DELETE FROM vendas WHERE usuario_id=? AND plataforma='hotmart' AND transacao=?");
+        foreach ($sobra as $t) {
+            $del->execute([$con['usuario_id'], $t]);
+        }
+        db()->commit();
+        $total += count($linhas);
+    }
+    db()->prepare("UPDATE conexoes SET ultima_sync=?, precisa_sync=0, inicial_ok=1, status='ok', erro=NULL WHERE id=?")
+        ->execute([$agora, $con['id']]);
+    return $total;
+}
+
+/** Roda pelo cron: sincroniza o que foi pedido ou está há mais de 1 hora sem atualizar. */
+function rodar_sincronizacoes(): array
+{
+    $s = db()->prepare("SELECT * FROM conexoes WHERE status <> 'pausada' AND (precisa_sync=1 OR ultima_sync IS NULL OR ultima_sync < ?)");
+    $s->execute([time() - 3600]);
+    $res = [];
+    foreach ($s->fetchAll() as $con) {
+        try {
+            $n = $con['plataforma'] === 'hotmart' ? sincronizar_hotmart($con) : 0;
+            $res[] = "conexao {$con['id']}: $n vendas";
+        } catch (Throwable $e) {
+            if (db()->inTransaction()) {
+                db()->rollBack();
+            }
+            $status = $e instanceof DomainException ? 'erro' : 'ok';
+            db()->prepare('UPDATE conexoes SET erro=?, status=?, precisa_sync=0, ultima_sync=? WHERE id=?')
+                ->execute([mb_substr($e->getMessage(), 0, 500), $status, time(), $con['id']]);
+            $res[] = "conexao {$con['id']}: erro " . $e->getMessage();
+        }
+    }
+    return $res;
+}
+
+/* ---------- dados para o painel ---------- */
+
+function dados_do_painel(array $u): array
+{
+    $uid = (int)$u['id'];
+    $empresas = array_map('mb_strtolower', (array)(json_decode((string)$u['empresas'], true) ?: []));
+    $s = db()->prepare('SELECT * FROM vendas WHERE usuario_id=? ORDER BY data');
+    $s->execute([$uid]);
+    $vendas = [];
+    $nomes = [];
+    $coprodPor = [];
+    $produtos = [];
+    $souCo = [];
+    $ucodes = db()->prepare("SELECT ucode_dono, ultima_sync FROM conexoes WHERE usuario_id=? AND plataforma='hotmart'");
+    $ucodes->execute([$uid]);
+    $con = $ucodes->fetch() ?: [];
+    $eu = (string)($con['ucode_dono'] ?? '');
+    foreach ($s->fetchAll() as $r) {
+        $pid = $r['produto_id'];
+        $nomes[$pid] = $r['produto_nome'];
+        $cp = [];
+        foreach ((array)json_decode((string)$r['coprodutores'], true) as $z) {
+            $own = in_array(mb_strtolower((string)$z[0]), $empresas, true);
+            $cp[] = [$z[0], (float)$z[1], $z[2], $own];
+            $coprodPor[$pid][$z[0]] = 1;
+        }
+        $vendas[] = [
+            'd' => $r['data'], 't' => $r['transacao'], 'p' => $pid, 'o' => $r['oferta'], 'm' => $r['moeda'],
+            'b' => (float)$r['bruto'], 'v' => (float)$r['voce'], 'h' => (float)$r['taxa'], 'c' => (float)$r['coprod'],
+            'a' => (float)$r['afiliado'], 'af' => $r['afiliado_nome'] ?: null, 'cp' => $cp,
+        ];
+        if ($eu !== '' && $r['produtor_ucode'] !== '' && $r['produtor_ucode'] !== $eu) {
+            $k = $pid;
+            $souCo[$k] = $souCo[$k] ?? ['produto' => $r['produto_nome'], 'dono' => $r['produtor_nome'], 'b' => 0, 'v' => 0, 'desde' => $r['data']];
+            $souCo[$k]['b'] += (float)$r['bruto'];
+            $souCo[$k]['v'] += (float)$r['voce'];
+        } else {
+            $produtos[$pid] = $produtos[$pid] ?? ['id' => $pid, 'nome' => $r['produto_nome'], 'status' => 'Ativa · com vendas', 'preco' => '', 'moeda' => $r['moeda'], 'ofertas' => []];
+            if ($r['oferta'] !== '') {
+                $produtos[$pid]['ofertas'][$r['oferta']] = 1;
+            }
+        }
+    }
+    $fmt = fn($d) => implode('/', array_reverse(explode('-', $d)));
+    return [
+        'meta' => [
+            'conta' => $u['nome'] ?: $u['email'],
+            'inicio' => $vendas ? $vendas[0]['d'] : date('Y-m-d'),
+            'fim' => date('Y-m-d'),
+            'atualizado' => !empty($con['ultima_sync']) ? date('d/m/Y \à\s H:i', (int)$con['ultima_sync']) : 'ainda não',
+        ],
+        'nomes' => (object)$nomes,
+        'produtos' => array_values(array_map(fn($p) => ['ofertas' => implode(', ', array_keys($p['ofertas']))] + $p, $produtos)),
+        'coprodPorProduto' => (object)array_map('array_keys', $coprodPor),
+        'souCoprodutora' => array_values(array_map(fn($x) => [
+            'produto' => $x['produto'], 'dono' => $x['dono'],
+            'pc' => $x['b'] > 0 ? round($x['v'] / $x['b'] * 100, 1) . '% das vendas' : '–',
+            'desde' => $fmt($x['desde']), 'ate' => 'sem prazo', 'status' => 'Com vendas no período',
+        ], $souCo)),
+        'vendas' => $vendas,
+    ];
+}

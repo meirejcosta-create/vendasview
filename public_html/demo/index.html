@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<style>[hidden]{display:none!important}</style>
+<meta charset="utf-8">
+<title>VendasView</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: painel de dinheiro para produtores Hotmart, luminoso e direto
+   IDEA um extrato de repasse: cada venda vira uma fita dividida entre você, Hotmart, coprodutores e afiliados
+   PICTURE faixa larga "de cada R$ 100" num cartão-recibo sobre a faixa dourada + ranking de quem ganhou + mês a mês
+   COLOUR marfim claro, faixa em ouro champanhe, ouro velho nos detalhes; verde, terracota, índigo e ameixa suaves nas partes do dinheiro
+   TYPE Manrope 700 nos títulos e números, espaçamento normal, 400-600 no texto
+   LAYOUT topo com marca; faixa dourada com o resultado e a fita; filtros fixos; números; gráfico + ranking lado a lado; tabelas abertas */
+:root{color-scheme:light dark;
+--bg:light-dark(#fdfaf2,#15120c);--panel:light-dark(#ffffff,#201b13);--ink:light-dark(#2a2418,#f5ecd9);--soft:light-dark(#6f644f,#bcae90);--gold:light-dark(#a8802a,#e2c070);--goldtx:light-dark(#86631a,#f0cf7f);
+--line:light-dark(#ece2cc,#3a3223);--sun:light-dark(#f3dfa2,#2e2512);--sun2:light-dark(#f6e8bd,#4a3c18);--sunink:light-dark(#2a2418,#f3dfa2);
+--tint:light-dark(#fbf4e2,#29220f);--you:light-dark(#2e7d55,#62c495);--hot:light-dark(#c4583f,#ea8a72);--co:light-dark(#4f5ba8,#9aa5ea);--af:light-dark(#9a4f8c,#d590c6);--rest:light-dark(#e8dfcc,#463d2c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;margin:0;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.top{background:linear-gradient(135deg,var(--sun2),var(--sun) 60%,color-mix(in srgb,var(--sun) 80%,var(--gold)));border-bottom:3px solid var(--gold);color:var(--sunink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+.nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;padding-block:18px 8px}
+.brand{display:flex;align-items:center;gap:12px}
+.brand svg{width:46px;height:46px;flex:none}
+.word{font-size:26px;font-weight:800;letter-spacing:-.01em;line-height:1}
+.word span{font-weight:500}
+.tag{font-size:14px;font-weight:600;opacity:.85;margin-top:3px}
+.acct{font-size:14px;font-weight:500;text-align:right;opacity:.85}
+.hero{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-block:18px 34px}
+@media(min-width:900px){.hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;gap:36px}}
+.hero h1{font-size:clamp(28px,4vw,44px);line-height:1.15;letter-spacing:-.01em;margin:0;font-weight:700}
+.hero h1 em{font-style:normal;color:var(--goldtx);white-space:nowrap}
+.hero p{margin:10px 0 0;font-size:17px;font-weight:500}
+.receipt{background:var(--panel);color:var(--ink);border-radius:20px;padding:20px 22px 18px;border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
+.receipt h2{font-size:20px;margin:0 0 2px;font-weight:700}
+.receipt .note{margin:0 0 12px}
+.split{display:flex;height:74px;border-radius:14px;overflow:hidden;gap:3px;background:var(--panel)}
+.split div{height:100%;transition:width .5s;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden}
+.legend{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;margin-top:14px}
+@media(min-width:600px){.legend{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.legend div{display:grid;gap:1px;padding-left:12px;border-left:4px solid}
+.legend span{font-size:13.5px;color:var(--soft);font-weight:600}
+.legend b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend em{font-style:normal;font-size:13.5px;color:var(--soft);line-height:1.35}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-block:10px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 12px;align-items:center}
+select{font:inherit;font-size:16px;font-weight:600;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);max-width:100%;flex:1 1 260px;min-width:min(260px,100%)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:15px;font-weight:600;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:42px}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed=true]{background:var(--gold);color:#fff;border-color:var(--gold)}
+.chip:focus-visible,select:focus-visible,button:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.scope{font-size:15px;color:var(--soft);width:100%}
+.scope b{color:var(--ink)}
+.scope a{color:var(--ink);font-weight:700}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:22px 0}
+@media(min-width:760px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;border-top:5px solid var(--rest)}
+.k span{display:block;font-size:14px;color:var(--soft);font-weight:600}
+.k strong{display:block;font-size:clamp(20px,2.3vw,27px);font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+.k small{font-size:13px;color:var(--soft)}
+.k.big{grid-column:1/-1;background:var(--tint);border-top-color:var(--co)}
+.k.big strong{font-size:clamp(28px,4vw,40px)}
+.duo{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-bottom:30px}
+@media(min-width:900px){.duo{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.card h2,section h2{font-size:22px;line-height:1.25;margin:0 0 4px;font-weight:700}
+.note{color:var(--soft);font-size:14.5px;margin:0 0 14px}
+.duo .card{display:flex;flex-direction:column}
+.fig{position:relative;flex:1 1 auto;min-height:320px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:600 12.5px Manrope,system-ui,sans-serif;fill:var(--soft);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.rank{display:grid;gap:9px}
+.rank button{all:unset;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;padding:4px 6px;border-radius:10px}
+.rank button:hover,.rank button:focus-visible{background:var(--tint)}
+.rank .nm{font-size:14.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rank .vl{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rank .tr{grid-column:1/-1;height:10px;border-radius:6px;background:var(--tint);overflow:hidden}
+.rank .tr i{display:block;height:100%;border-radius:6px;background:color-mix(in srgb,var(--gold) 55%,var(--tint))}
+.rank .own .tr i{background:var(--gold)}
+section{margin-bottom:34px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:8px 16px;margin-bottom:10px}
+.head .note{margin:0}
+.copy{font:inherit;font-size:14px;font-weight:700;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:42px}
+.copy:hover{border-color:var(--ink)}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;font-weight:700;color:var(--gold);background:var(--tint);cursor:pointer;user-select:none;white-space:nowrap}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr:hover{background:color-mix(in srgb,var(--tint) 70%,transparent)}
+tr.click{cursor:pointer}
+#tCat{font-size:14px}
+#tCat td:nth-child(5){min-width:220px;color:var(--soft)}
+#tCat td:nth-child(6){min-width:180px}
+tfoot td{font-weight:800;border-bottom:0;background:var(--tint)}
+td.you{color:var(--you);font-weight:800}
+.pill{display:inline-block;font-size:12.5px;font-weight:700;padding:1px 9px;border-radius:999px;background:var(--sun2);color:var(--sunink);white-space:nowrap;margin:1px 2px 1px 0}
+.pill.off{background:var(--rest);color:var(--soft)}
+.more{display:block;margin:12px auto 0}
+.empty{padding:22px;color:var(--soft);text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+footer{background:var(--tint);border-top:1px solid var(--line);padding-block:24px 40px;color:var(--soft);font-size:14px}
+footer b{color:var(--ink)}
+footer .brand{margin-bottom:10px;color:var(--ink)}
+footer .brand svg{width:30px;height:30px}
+footer .word{font-size:19px}
+@media(max-width:600px){.bar{position:static}table{font-size:13px}th,td{padding:7px 6px}.split{height:56px}.split div{font-size:14px}select{min-width:100%}.acct{text-align:left}}
+@media(prefers-reduced-motion:reduce){.split div{transition:none}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 48 48">
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9cb7a"/><stop offset="1" stop-color="#a8802a"/></linearGradient><rect width="48" height="48" rx="13" fill="url(#gd)"/>
+<path d="M6 24c4.5-7.5 10.6-11.5 18-11.5S37.5 16.5 42 24c-4.5 7.5-10.6 11.5-18 11.5S10.5 31.5 6 24z" fill="#fffdf8"/>
+<circle cx="24" cy="24" r="9" fill="#2e7d55"/>
+<path d="M24 15a9 9 0 0 1 8.6 6.3L24 24z" fill="#c4583f"/>
+<path d="M32.6 21.3A9 9 0 0 1 29.8 30.9L24 24z" fill="#4f5ba8"/>
+<path d="M29.8 30.9A9 9 0 0 1 26.5 32.6L24 24z" fill="#9a4f8c"/>
+<circle cx="24" cy="24" r="3.6" fill="#2a2418"/>
+<circle cx="22.6" cy="22.4" r="1.2" fill="#e9cb7a"/>
+</symbol></defs></svg>
+
+<div style="background:#2e7d55;color:#fff;text-align:center;padding:8px 12px;font:600 14px/1.4 Manrope,system-ui,sans-serif">Demonstração com dados fictícios · <a href="/#lista" style="color:#fff;text-decoration:underline">Entrar na lista de espera</a></div>
+<div class="top">
+  <div class="wrap nav">
+    <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><div><div class="word">Vendas<span>View</span></div><div class="tag">Veja quanto cada venda deixa no seu bolso</div></div></div>
+    <div class="acct" id="acct">Produtor Hotmart</div>
+  </div>
+  <div class="wrap hero">
+    <div><h1 id="heroH">Carregando suas vendas…</h1><p id="heroP"></p></div>
+    <div class="receipt">
+      <h2 id="splitTitle">Para onde foi o dinheiro vendido</h2>
+      <p class="note" id="splitSub"></p>
+      <div class="split" id="split"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+</div>
+
+<div class="bar"><div class="wrap">
+  <select id="fProd" aria-label="Produto"></select>
+  <select id="fCo" aria-label="Coprodutor"></select>
+  <div class="chips" id="fPer" role="group" aria-label="Período"></div>
+  <div class="chips" id="fCur" role="group" aria-label="Moeda"></div>
+  <div class="scope" id="scope"></div>
+</div></div>
+
+<main class="wrap">
+  <div class="kpis" id="kpis"></div>
+
+  <div class="duo">
+    <div class="card">
+      <h2>Mês a mês</h2>
+      <p class="note">Barra inteira = faturamento bruto do mês. Parte verde = o que ficou com você (valor em cima).</p>
+      <div class="fig" id="fig"></div>
+    </div>
+    <div class="card">
+      <h2>Quem ganhou com suas vendas</h2>
+      <p class="note">Coprodutores no período. Dourado forte = contas suas. Clique num nome para filtrar.</p>
+      <div class="rank" id="rank"></div>
+    </div>
+  </div>
+
+  <section>
+    <div class="head"><div><h2>Vendas por produto</h2><p class="note">Clique num produto para ver só ele em todo o painel.</p></div><button class="copy" data-t="tProd">Copiar tabela</button></div>
+    <div class="tw"><table id="tProd"></table></div>
+  </section>
+
+  <section>
+    <div class="head"><div><h2>Quanto cada coprodutor ganhou</h2><p class="note">Total de cada pessoa no período. Clique num nome para ver o painel só com as vendas dela.</p></div><button class="copy" data-t="tCoTot">Copiar tabela</button></div>
+    <div class="tw"><table id="tCoTot"></table></div>
+  </section>
+
+  <section>
+    <div class="head"><div><h2>Coprodutores por produto</h2><p class="note">Percentual = parte da venda, já sem a taxa Hotmart, que foi para cada coprodutor. Dois percentuais significam que o acordo mudou no período. "Sua empresa" marca contas suas.</p></div><button class="copy" data-t="tCo">Copiar tabela</button></div>
+    <div class="tw"><table id="tCo"></table></div>
+  </section>
+
+  <section>
+    <div class="head"><div><h2>Afiliados: quanto você pagou</h2><p class="note">Vendas feitas pelo link de um afiliado.</p></div><button class="copy" data-t="tAf">Copiar tabela</button></div>
+    <div class="tw"><table id="tAf"></table></div>
+  </section>
+
+  <section>
+    <div class="head"><div><h2>Todos os seus produtos</h2><p class="note" id="catNote">Catálogo completo como produtora, com preço, situação e coprodutores.</p></div><button class="copy" data-t="tCat">Copiar tabela</button></div>
+    <div class="tw"><table id="tCat"></table></div>
+  </section>
+
+  <section>
+    <div class="head"><div><h2>Produtos em que você é coprodutora</h2><p class="note">Produtos de outras pessoas em que você recebe parte das vendas.</p></div><button class="copy" data-t="tMine">Copiar tabela</button></div>
+    <div class="tw"><table id="tMine"></table></div>
+  </section>
+
+  <section>
+    <div class="head"><div><h2>Venda por venda</h2><p class="note" id="salesNote"></p></div><button class="copy" data-t="tSales">Copiar tabela</button></div>
+    <div class="tw"><table id="tSales"></table></div>
+    <button class="copy more" id="moreBtn" hidden>Mostrar mais 100 vendas</button>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></div>
+  <div id="foot"></div>
+  <p>VendasView é uma ferramenta independente para produtores e não é um produto da Hotmart.</p>
+</div></footer>
+<div class="toast" id="toast" role="status"></div>
+
+<script>function gerarDemo(){var s=7;function R(){s|=0;s=s+0x6D2B79F5|0;var t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+function P(a){return a[Math.floor(R()*a.length)]}function r2(x){return Math.round(x*100)/100}
+var PR=[[1001,'Curso Método Lançamento Leve','Curso',497,[['Bruno Sócio',30,0]],.45,.9],[1002,'Mentoria Escala 90 Dias','Mentoria',1997,[['Estúdio Ana Exemplo (conta PJ)',20,1]],.1,.08],[1003,'Comunidade Criadores (assinatura)','Assinatura',67,[['Carla Parceira',25,0]],0,1.3],[1004,'Ebook Primeiras Vendas','Ebook',47,[],.6,1.1],[1005,'Workshop Funil Simples','Evento',197,[['Diego Coprodutor',40,0]],.35,.35],[1006,'Curso Instagram que Vende','Curso',297,[],.5,.6],[1007,'Pack Templates de Página','Template',97,[['Estúdio Ana Exemplo (conta PJ)',15,1]],.4,.5],[1008,'Imersão Ao Vivo Anual','Evento',997,[['Bruno Sócio',20,0],['Carla Parceira',10,0]],.2,.05]];
+var AF=['Mariana Afiliada','João Indicações','Loja da Bia','Rafa Conteúdo','Equipe Lucas'],PG=['CREDIT_CARD','PIX','BoletoBancario','HOTMART_INSTALLMENTS'];
+var fim=new Date(),ini=new Date(fim.getTime()-365*864e5),V=[],n=0;function iso(d){return d.toISOString().slice(0,10)}
+for(var day=0;day<=365;day++){var dt=iso(new Date(ini.getTime()+day*864e5)),base=1.2+day/366*1.6;
+PR.forEach(function(p){var k=0;for(var i=0;i<5;i++)if(R()<p[6]*base/5)k++;
+for(var j=0;j<k;j++){n++;var b=R()>.2?p[3]:r2(p[3]*P([.8,.9,.7])),h=r2(b*.099+1),liq=b-h,a=0,af='';
+if(R()<p[5]){af=P(AF);a=r2(liq*P([.3,.4,.5]))}var rest=liq-a,cp=[],c=0;
+p[4].forEach(function(x){var v=r2(rest*x[1]/100);cp.push([x[0],v,x[1],x[2]]);c+=v});
+V.push({t:'DEMO'+n,d:dt,p:p[0],o:'',m:'BRL',b:b,v:r2(b-h-a-c),h:h,c:r2(c),a:a,cp:cp,af:af,pg:P(PG),r:'',x:0})}})}
+V.sort(function(x,y){return x.d<y.d?1:-1});var nm={},cpp={};PR.forEach(function(p){nm[p[0]]=p[1];if(p[4].length)cpp[p[0]]=p[4].map(function(x){return x[0]})});
+return{meta:{conta:'Ana Exemplo (dados fictícios)',inicio:iso(ini),fim:iso(fim),atualizado:fim.toLocaleDateString('pt-BR'),metodo:'Demonstração com dados fictícios. Nenhuma venda real.'},
+produtos:PR.map(function(p){return{id:p[0],nome:p[1],status:'Vendas ativas',tipo:p[2],linha:'Demonstração',preco:p[3],moeda:'BRL',ofertas:''}}),nomes:nm,coprodPorProduto:cpp,
+souCoprodutora:[{produto:'Curso Parceria Exemplo',dono:'Paulo Produtor (fictício)',pc:'30% de todas as vendas',desde:'10/03/2025',ate:'sem prazo',status:'Ativa · produto vendendo'}],vendas:V}}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const CAT=[['v','Você recebeu','--you'],['h','Hotmart (taxas)','--hot'],['c','Coprodutores','--co'],['a','Afiliados','--af']];
+let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',shown:100},sortBy={};
+const sym=c=>c==='USD'?'US$\u00a0':c==='EUR'?'€\u00a0':'R$\u00a0';
+const money=(v,c)=>sym(c)+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const mshort=v=>v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toLocaleString('pt-BR');
+const mbig=(v,c)=>v>=1000?sym(c)+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':money(v,c);
+const pct=x=>isFinite(x)?(x*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
+const fdate=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y};
+
+const PER=[['mes','Este mês'],['30d','30 dias'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses']];
+function since(){const end=new Date(D.meta.fim+'T23:59:59');const d=new Date(end);
+  if(st.per==='mes')return D.meta.fim.slice(0,7)+'-01';
+  const n={'30d':30,'3m':91,'6m':182,'12m':366}[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}
+function sel(prodOnly){const s=since();return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(prodOnly===false||((st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)))))}
+function sum(arr){const t={n:arr.length,b:0,v:0,h:0,c:0,a:0,own:0};arr.forEach(x=>{t.b+=x.b;t.v+=x.v;t.h+=x.h;t.c+=x.c;t.a+=x.a;x.cp.forEach(z=>{if(z[3])t.own+=z[1]})});return t}
+const pname=id=>(D.nomes[id]||('Produto '+id));
+
+function controls(){
+  const opts=[...new Set(D.vendas.map(x=>x.p))].sort((a,b)=>pname(a).localeCompare(pname(b),'pt'));
+  $('fProd').innerHTML='<option value="all">Todos os produtos (visão global)</option>'+opts.map(id=>`<option value="${esc(id)}">${esc(pname(id))}</option>`).join('');
+  $('fProd').value=st.p;
+  const cos=[...new Set(D.vendas.flatMap(x=>x.cp.map(z=>z[0])))].sort((a,b)=>a.localeCompare(b,'pt'));
+  $('fCo').innerHTML='<option value="">Todos os coprodutores</option>'+cos.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
+  $('fCo').value=st.co;
+  $('fPer').innerHTML=PER.map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${st.per===k}">${l}</button>`).join('');
+  const curs=[...new Set(D.vendas.map(x=>x.m))];
+  $('fCur').innerHTML=curs.length>1?curs.map(c=>`<button class="chip" data-cur="${esc(c)}" aria-pressed="${st.cur===c}">${c==='BRL'?'Reais (R$)':c==='USD'?'Dólar (US$)':esc(c)}</button>`).join(''):'';
+}
+function hero(t){
+  const c=st.cur,per=PER.find(p=>p[0]===st.per)[1].toLowerCase();
+  $('heroH').innerHTML=t.b?`Você ficou com <em>${esc(mbig(t.v,c))}</em> de ${esc(mbig(t.b,c))} vendidos`:'Nenhuma venda neste filtro';
+  $('heroP').textContent=t.b?`${pct(t.v/t.b)} do que entrou ficou com você ${per==='este mês'?'neste mês':'nos últimos '+per}.${t.own?` Somando suas empresas coprodutoras, foram ${mbig(t.v+t.own,c)}.`:''}`:'Escolha outro período, produto ou moeda.';
+  $('splitTitle').textContent=t.b?`Para onde foram os ${money(t.b,c)} vendidos`:'Para onde foi o dinheiro vendido';
+  $('splitSub').textContent=t.b?`Tudo o que foi vendido de ${fdate(since())} a ${fdate(D.meta.fim)}, dividido entre você, Hotmart, coprodutores e afiliados.`:'';
+  const parts=CAT.map(([k,l,col])=>({l,col,v:t[k],p:t.b?t[k]/t.b:0}));
+  $('split').innerHTML=t.b?parts.filter(x=>x.p>0).map(x=>`<div title="${x.l}" style="width:${x.p*100}%;background:var(${x.col})">${x.p>=.2?esc(mbig(x.v,c)):x.p>=.07?Math.round(x.p*100)+'%':''}</div>`).join(''):'<div style="width:100%;background:var(--rest)"></div>';
+  $('legend').innerHTML=parts.map(x=>`<div style="border-color:var(${x.col})"><span>${x.l}</span><b>${money(x.v,c)}</b><em>${pct(x.p)} do total</em><em>${sym(c)+(x.p*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} a cada ${sym(c)}100</em></div>`).join('');
+}
+function kpis(t){
+  const c=st.cur;
+  const box=(label,val,sub,col)=>`<div class="k" style="border-top-color:var(${col||'--rest'})"><span>${label}</span><strong>${val}</strong><small>${sub}</small></div>`;
+  $('kpis').innerHTML=box('Vendas',t.n.toLocaleString('pt-BR'),'transações aprovadas')+
+   box('Faturamento bruto',money(t.b,c),'base das taxas e comissões','--ink')+
+   box('Você recebeu',money(t.v,c),pct(t.v/t.b)+' do bruto','--you')+
+   box('Hotmart ficou com',money(t.h,c),pct(t.h/t.b)+' do bruto','--hot')+
+   box('Coprodutores',money(t.c,c),pct(t.c/t.b)+' do bruto'+(t.own?` · ${money(t.own,c)} para suas empresas`:''),'--co')+
+   box('Afiliados',money(t.a,c),pct(t.a/t.b)+' do bruto','--af');
+}
+function chart(arr){
+  const s=$('fig');const m={};arr.forEach(x=>{const k=x.d.slice(0,7);(m[k]=m[k]||{b:0,v:0});m[k].b+=x.b;m[k].v+=x.v});
+  const keys=[];const a=new Date(since()+'T12:00:00');a.setDate(1);const e=new Date(D.meta.fim+'T12:00:00');
+  while(a<=e){keys.push(a.toISOString().slice(0,7));a.setMonth(a.getMonth()+1)}
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;const L=16,R=16,T=26,B=28;
+    const mx=Math.max(1,...keys.map(k=>(m[k]||{}).b||0));const cw=(W-L-R)/keys.length;const bw=Math.min(56,cw*.7);
+    let g='';const y=v=>T+(H-T-B)*(1-v/mx);
+    g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
+    keys.forEach((k,i)=>{const o=m[k]||{b:0,v:0};const x=L+cw*i+(cw-bw)/2;
+      g+=`<rect x="${x}" y="${y(o.b)}" width="${bw}" height="${H-B-y(o.b)}" rx="6" fill="var(--rest)"/>`;
+      g+=`<rect x="${x}" y="${y(o.v)}" width="${bw}" height="${H-B-y(o.v)}" rx="6" fill="var(--you)"/>`;
+      if(o.b&&(cw>=58||o.b===mx))g+=`<text x="${x+bw/2}" y="${y(o.b)-8}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${esc(mshort(o.v))}</text>`;
+      if(cw>=34||(keys.length-1-i)%2===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${MES[+k.slice(5)-1]}${k.slice(5)==='01'||i===0?' '+k.slice(2,4):''}</text>`});
+    s.innerHTML=`<svg role="img" aria-label="Faturamento e valor recebido por mês">${g}</svg>`};
+  draw();if(!window.__ro){window.__ro=new ResizeObserver(()=>window.__redraw&&window.__redraw());window.__ro.observe(s)}window.__redraw=draw;
+}
+function rank(tot){
+  const r=[...tot].sort((a,b)=>b.pg-a.pg).slice(0,10);const mx=Math.max(1,...r.map(o=>o.pg));
+  $('rank').innerHTML=r.length?r.map(o=>`<button class="${o.own?'own':''}" data-co="${esc(o.nome)}"><span class="nm">${esc(o.nome)}</span><span class="vl">${esc(mbig(o.pg,st.cur))}</span><span class="tr"><i style="width:${(o.pg/mx*100).toFixed(1)}%"></i></span></button>`).join(''):'<p class="note">Nenhum coprodutor recebeu neste filtro.</p>';
+}
+function table(id,cols,rows,opts={}){
+  const key=sortBy[id]||opts.sort;let r=[...rows];
+  if(key){const [k,dir]=key;r.sort((a,b)=>{const x=a[k],y=b[k];return (typeof x==='number'?x-y:String(x).localeCompare(String(y),'pt'))*dir})}
+  const lim=opts.limit?r.slice(0,opts.limit):r;
+  const th=cols.map(c=>`<th class="${c.n?'n':''}" data-k="${c.k}" data-tid="${id}">${c.l}${key&&key[0]===c.k?(key[1]>0?' ▲':' ▼'):''}</th>`).join('');
+  const body=lim.length?lim.map(o=>`<tr${opts.click===2?` class="click" data-co="${esc(o._co)}"`:opts.click?` class="click" data-p="${esc(o._p)}"`:''}>`+cols.map(c=>`<td class="${c.n?'n':''} ${c.cls||''}">${c.f?c.f(o[c.k],o):esc(o[c.k])}</td>`).join('')+'</tr>').join(''):`<tr><td colspan="${cols.length}" class="empty">${opts.empty||'Nada neste período.'}</td></tr>`;
+  const foot=opts.foot?'<tfoot><tr>'+cols.map(c=>`<td class="${c.n?'n':''}">${opts.foot[c.k]??''}</td>`).join('')+'</tr></tfoot>':'';
+  $(id).innerHTML=`<thead><tr>${th}</tr></thead><tbody>${body}</tbody>${foot}`;
+  $(id)._data={cols,rows:r};
+}
+function render(){
+  const arr=sel(),c=st.cur,M=v=>money(v,c);const t=sum(arr);
+  const pn=st.p==='all'?'todos os produtos':pname(st.p);
+  $('scope').innerHTML=`Mostrando <b>${esc(pn)}</b>${st.co?` com o coprodutor <b>${esc(st.co)}</b>`:''} · ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length.toLocaleString('pt-BR')} vendas em ${c==='BRL'?'reais':c==='USD'?'dólar':esc(c)}${st.p!=='all'||st.co?' · <a href="#" id="clr">ver tudo</a>':''}`;
+  const clr=$('clr');if(clr)clr.onclick=e=>{e.preventDefault();st.p='all';st.co='';$('fProd').value='all';$('fCo').value='';render()};
+  hero(t);kpis(t);chart(arr);
+  if(st.co){let g=0,ps={};arr.forEach(x=>x.cp.forEach(z=>{if(z[0]===st.co){g+=z[1];ps[x.p]=1}}));
+    $('kpis').insertAdjacentHTML('afterbegin',`<div class="k big"><span>${esc(st.co)} ganhou</span><strong>${money(g,c)}</strong><small>em ${arr.length.toLocaleString('pt-BR')} vendas de ${Object.keys(ps).length} produto(s) no período. Os números da página são dessas vendas.</small></div>`)}
+  const bp={};arr.forEach(x=>{const o=bp[x.p]=bp[x.p]||{_p:x.p,nome:pname(x.p),n:0,b:0,v:0,h:0,c:0,a:0};o.n++;o.b+=x.b;o.v+=x.v;o.h+=x.h;o.c+=x.c;o.a+=x.a});
+  Object.values(bp).forEach(o=>o.pv=o.b?o.v/o.b:0);
+  table('tProd',[{k:'nome',l:'Produto'},{k:'n',l:'Vendas',n:1},{k:'b',l:'Bruto',n:1,f:M},{k:'v',l:'Você recebeu',n:1,f:M,cls:'you'},{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprodutores',n:1,f:M},{k:'a',l:'Afiliados',n:1,f:M},{k:'pv',l:'Fica com você',n:1,f:pct}],
+    Object.values(bp),{sort:['v',-1],click:1,foot:{nome:'Total',n:t.n,b:M(t.b),v:M(t.v),h:M(t.h),c:M(t.c),a:M(t.a),pv:pct(t.v/t.b)}});
+  const bc={};arr.forEach(x=>x.cp.forEach(([nm,val,pc,own])=>{const k=nm+'|'+x.p;const o=bc[k]=bc[k]||{nome:nm,prod:pname(x.p),n:0,pg:0,pcs:{},own:own};o.n++;o.pg+=val;if(pc!=null)o.pcs[pc]=1}));
+  const bt={};arr.forEach(x=>x.cp.forEach(([nm,val,pc,own])=>{if(st.co&&nm!==st.co)return;const o=bt[nm]=bt[nm]||{nome:nm,_co:nm,own,n:0,pg:0,ps:{}};o.n++;o.pg+=val;o.ps[x.p]=1}));
+  const tot=Object.values(bt).map(o=>({...o,np:Object.keys(o.ps).length,pm:o.pg/Math.max(1,o.n)}));
+  rank(tot);
+  table('tCoTot',[{k:'nome',l:'Coprodutor',f:(v,o)=>esc(v)+(o.own?' <span class="pill">sua empresa</span>':'')},{k:'np',l:'Produtos',n:1},{k:'n',l:'Vendas',n:1},{k:'pm',l:'Média por venda',n:1,f:M},{k:'pg',l:'Ganhou no período',n:1,f:M,cls:'you'}],tot,{sort:['pg',-1],click:2,empty:'Nenhum coprodutor recebeu neste período.',foot:{nome:'Total',pg:M(tot.reduce((s,o)=>s+o.pg,0))}});
+  const co=Object.values(bc).filter(o=>!st.co||o.nome===st.co).map(o=>({...o,pc:Object.keys(o.pcs).map(Number).sort((a,b)=>a-b).map(p=>p.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%').join(' ou ')}));
+  table('tCo',[{k:'nome',l:'Coprodutor',f:(v,o)=>esc(v)+(o.own?' <span class="pill">sua empresa</span>':'')},{k:'prod',l:'Produto'},{k:'pc',l:'Percentual'},{k:'n',l:'Vendas',n:1},{k:'pg',l:'Você pagou',n:1,f:M}],co,{sort:['pg',-1],empty:'Nenhum coprodutor recebeu neste período.',foot:{nome:'Total',pg:M(co.reduce((s,o)=>s+o.pg,0))}});
+  const ba={};arr.filter(x=>x.af).forEach(x=>{const o=ba[x.af]=ba[x.af]||{nome:x.af,prods:{},n:0,b:0,a:0};o.n++;o.b+=x.b;o.a+=x.a;o.prods[pname(x.p)]=1});
+  const af=Object.values(ba).map(o=>({...o,prod:Object.keys(o.prods).join(', ')}));
+  table('tAf',[{k:'nome',l:'Afiliado'},{k:'prod',l:'Produtos'},{k:'n',l:'Vendas',n:1},{k:'b',l:'Bruto vendido',n:1,f:M},{k:'a',l:'Comissão paga',n:1,f:M}],af,{sort:['a',-1],empty:'Nenhuma venda de afiliado neste período.'});
+  const all=sel(false);const cnt={};all.forEach(x=>{const o=cnt[x.p]=cnt[x.p]||{n:0,v:0};o.n++;o.v+=x.v});
+  const cat=D.produtos.map(p=>({...p,_p:p.id,n:(cnt[p.id]||{}).n||0,vv:(cnt[p.id]||{}).v||0,cop:(D.coprodPorProduto[p.id]||[]).join(', ')}));
+  table('tCat',[{k:'nome',l:'Produto'},{k:'id',l:'ID',n:1},{k:'status',l:'Situação',f:v=>`<span class="pill ${/ativa/i.test(v)?'':'off'}">${esc(v)}</span>`},{k:'preco',l:'Preço',n:1,f:(v,o)=>v===''||v==null?'–':money(+v,o.moeda==='USD'?'USD':'BRL')+(/mês/.test(o.moeda)?'/mês':'')},{k:'ofertas',l:'Outras ofertas'},{k:'cop',l:'Coprodutores'},{k:'n',l:'Vendas no período',n:1},{k:'vv',l:'Você recebeu',n:1,f:M}],
+    cat,{sort:['vv',-1],click:1});
+  $('catNote').textContent=`Os ${D.produtos.length} produtos em que você é produtora, com preço, situação e coprodutores. Vendas e valores seguem o período e a moeda escolhidos.`;
+  table('tMine',[{k:'produto',l:'Produto'},{k:'dono',l:'Produtor(a)'},{k:'pc',l:'Sua parte'},{k:'desde',l:'Desde'},{k:'ate',l:'Até'},{k:'status',l:'Situação'}],D.souCoprodutora||[],{empty:'Nenhuma coprodução encontrada.'});
+  const sv=arr.map(x=>({...x,nome:pname(x.p),dt:x.d,cps:x.cp.map(z=>z[0]).join(', ')}));
+  table('tSales',[{k:'dt',l:'Data',f:fdate},{k:'t',l:'Transação'},{k:'nome',l:'Produto'},{k:'o',l:'Oferta'},{k:'b',l:'Bruto',n:1,f:M},{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprod.',n:1,f:M},{k:'a',l:'Afiliado',n:1,f:M},{k:'v',l:'Você',n:1,f:M,cls:'you'},{k:'cps',l:'Coprodutores'},{k:'af',l:'Afiliado (nome)'}],
+    sv,{sort:['dt',-1],limit:st.shown});
+  $('salesNote').textContent=`${sv.length.toLocaleString('pt-BR')} vendas no filtro${sv.length>st.shown?`, mostrando as ${st.shown} mais recentes`:''}. "Copiar tabela" copia todas.`;
+  $('moreBtn').hidden=sv.length<=st.shown;
+}
+function toTSV(id){const {cols,rows}=$(id)._data;const plain=v=>typeof v==='number'?String(Math.round(v*100)/100).replace('.',','):String(v??'').replace(/\s+/g,' ');
+  return [cols.map(c=>c.l).join('\t'),...rows.map(o=>cols.map(c=>c.k==='pv'?pct(o[c.k]):c.k==='dt'?fdate(o[c.k]):plain(o[c.k])).join('\t'))].join('\n')}
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
+document.addEventListener('click',async e=>{
+  const per=e.target.closest('[data-per]');if(per){st.per=per.dataset.per;st.shown=100;controls();render();return}
+  const cur=e.target.closest('[data-cur]');if(cur){st.cur=cur.dataset.cur;controls();render();return}
+  const th=e.target.closest('th[data-k]');if(th){const id=th.dataset.tid,k=th.dataset.k;const o=sortBy[id];sortBy[id]=[k,o&&o[0]===k?-o[1]:-1];render();return}
+  const trc=e.target.closest('[data-co]');if(trc){st.co=trc.dataset.co;$('fCo').value=st.co;st.shown=100;render();window.scrollTo({top:0,behavior:'smooth'});return}
+  const tr=e.target.closest('tr.click');if(tr&&tr.dataset.p){st.p=tr.dataset.p;$('fProd').value=D.vendas.some(x=>x.p==st.p)?st.p:'all';if($('fProd').value==='all'&&st.p!=='all'){$('fProd').insertAdjacentHTML('beforeend',`<option value="${esc(st.p)}">${esc(pname(st.p))}</option>`);$('fProd').value=st.p}st.shown=100;render();window.scrollTo({top:0,behavior:'smooth'});return}
+  const cp=e.target.closest('.copy[data-t]');if(cp){try{await navigator.clipboard.writeText(toTSV(cp.dataset.t));toast('Tabela copiada. Cole no Excel ou no Google Planilhas.')}catch(err){toast('Não deu para copiar aqui. Use a planilha Excel do projeto.')}return}
+});
+$('moreBtn').onclick=()=>{st.shown+=100;render()};
+$('fProd').onchange=e=>{st.p=e.target.value;st.shown=100;render()};
+$('fCo').onchange=e=>{st.co=e.target.value;st.shown=100;render()};
+Promise.resolve(gerarDemo()).then(j=>{D=j;
+  $('acct').textContent=`Hotmart de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado em ${D.meta.atualizado}`;
+  $('foot').innerHTML=`<p><b>Demonstração.</b> Todos os números, produtos e nomes desta tela são fictícios. Na versão real, o VendasView lê as vendas da sua plataforma (Hotmart, Kiwify, Eduzz e outras) só para leitura, sem alterar nada na sua conta.</p><p><a href="/#lista">Quero entrar na lista de espera</a></p>`;
+  controls();render()}).catch(()=>{$('heroH').textContent='Não consegui carregar os dados.'});
+}
+</script>

@@ -1,0 +1,276 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VendasView · Veja quanto cada venda deixa no seu bolso</title>
+<meta name="description" content="Conecte as plataformas onde você vende seus cursos e infoprodutos e veja, numa tela só, quanto vendeu e quanto é seu de verdade depois de taxas, coprodutores e afiliados.">
+<meta property="og:title" content="VendasView · Veja quanto cada venda deixa no seu bolso">
+<meta property="og:description" content="Faturamento é o que a plataforma mostra. O VendasView mostra quanto é seu de verdade.">
+<meta property="og:url" content="https://vendasview.com/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdfaf2;--panel:#fff;--ink:#2a2418;--soft:#6f644f;--gold:#a8802a;--goldtx:#86631a;--line:#ece2cc;--sun:#f3dfa2;--sun2:#f6e8bd;--tint:#fbf4e2;--you:#2e7d55;--hot:#c4583f;--co:#4f5ba8;--af:#9a4f8c}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--goldtx)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand svg{width:40px;height:40px;flex:none}
+.word{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1}
+.word span{font-weight:500}
+.btn{display:inline-block;background:linear-gradient(135deg,#d9b354,#a8802a);color:#fff;font-weight:700;text-decoration:none;border:0;border-radius:999px;padding:15px 26px;font-size:17px;cursor:pointer;box-shadow:0 6px 18px rgba(168,128,42,.28);font-family:inherit;text-align:center}
+.btn:hover{filter:brightness(1.05)}
+.btn.ghost{background:#fff;color:var(--goldtx);border:2px solid var(--sun);box-shadow:none}
+.btn.small{padding:10px 18px;font-size:15px}
+.hero{display:grid;gap:40px;align-items:center;padding:36px 0 56px}
+@media(min-width:900px){.hero{grid-template-columns:1.05fr .95fr;padding:56px 0 80px}}
+h1{font-size:clamp(34px,6vw,56px);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
+h1 em{font-style:normal;background:linear-gradient(180deg,transparent 58%,var(--sun) 58%)}
+.apoio{font-size:clamp(19px,2.4vw,22px);font-weight:600;color:var(--goldtx);margin:0 0 14px}
+.lead{color:var(--soft);font-size:18px;margin:0 0 26px}
+.micro{font-size:14px;color:var(--soft);margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 10px 30px rgba(120,90,20,.08)}
+.ex-h{font-weight:800;font-size:20px;line-height:1.3;margin:0 0 4px}
+.ex-h b{color:var(--you)}
+.ex-s{font-size:14px;color:var(--soft);margin:0 0 16px}
+.ribbon{display:flex;height:46px;border-radius:12px;overflow:hidden;margin-bottom:16px}
+.ribbon div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
+.leg{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.leg li{display:flex;align-items:center;gap:10px;font-size:15px}
+.leg i{width:14px;height:14px;border-radius:4px;flex:none}
+.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
+.tagex{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--goldtx);background:var(--tint);border-radius:999px;padding:4px 10px;margin-bottom:12px}
+section{padding:56px 0}
+section.alt{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-size:clamp(28px,4.2vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
+.narrow{max-width:720px}
+.narrow p{margin:0 0 14px}
+.steps{display:grid;gap:18px;counter-reset:s;margin-top:10px}
+@media(min-width:800px){.steps{grid-template-columns:repeat(3,1fr)}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
+.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--sun);color:var(--goldtx);font-weight:800;margin-bottom:12px}
+.step h3{margin:0 0 6px;font-size:19px}
+.step p{margin:0;color:var(--soft)}
+.grid{display:grid;gap:16px}
+@media(min-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.grid.g3{grid-template-columns:repeat(3,1fr)}}
+.feat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px;border-left:6px solid var(--gold)}
+.feat h3{margin:0 0 4px;font-size:18px}
+.feat p{margin:0;color:var(--soft);font-size:16px}
+.feat.you{border-left-color:var(--you)}.feat.hot{border-left-color:var(--hot)}.feat.co{border-left-color:var(--co)}.feat.af{border-left-color:var(--af)}
+ul.chk{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
+ul.chk li{padding-left:32px;position:relative}
+ul.chk li:before{content:"";position:absolute;left:0;top:5px;width:20px;height:20px;border-radius:50%;background:var(--you) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
+.demo{display:grid;gap:22px;align-items:center}
+@media(min-width:850px){.demo{grid-template-columns:1fr auto}}
+form{display:grid;gap:14px}
+label{font-weight:600;font-size:15px;display:grid;gap:6px}
+input,select{font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus{outline:3px solid var(--sun);border-color:var(--gold)}
+.hint{font-weight:400;color:var(--soft);font-size:13px}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.ok{display:none;text-align:center}
+.ok h3{font-size:26px;margin:6px 0 8px;color:var(--you)}
+.err{color:var(--hot);font-size:15px;min-height:1em;margin:0}
+.lista{display:grid;gap:30px}
+@media(min-width:900px){.lista{grid-template-columns:.9fr 1.1fr;align-items:start}}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
+summary{font-weight:700;cursor:pointer;font-size:17px}
+details p{margin:10px 0 0;color:var(--soft)}
+footer{padding:40px 0 50px;font-size:14px;color:var(--soft)}
+footer .brand svg{width:30px;height:30px}
+footer .word{font-size:18px}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 48 48">
+<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9cb7a"/><stop offset="1" stop-color="#a8802a"/></linearGradient><rect width="48" height="48" rx="13" fill="url(#gd)"/>
+<path d="M6 24c4.5-7.5 10.6-11.5 18-11.5S37.5 16.5 42 24c-4.5 7.5-10.6 11.5-18 11.5S10.5 31.5 6 24z" fill="#fffdf8"/>
+<circle cx="24" cy="24" r="9" fill="#2e7d55"/>
+<path d="M24 15a9 9 0 0 1 8.6 6.3L24 24z" fill="#c4583f"/>
+<path d="M32.6 21.3A9 9 0 0 1 29.8 30.9L24 24z" fill="#4f5ba8"/>
+<path d="M29.8 30.9A9 9 0 0 1 26.5 32.6L24 24z" fill="#9a4f8c"/>
+<circle cx="24" cy="24" r="3.6" fill="#2a2418"/>
+<circle cx="22.6" cy="22.4" r="1.2" fill="#e9cb7a"/>
+</symbol></defs></svg>
+
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/" aria-label="VendasView"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></a>
+  <a class="btn small" href="#lista">Entrar na lista</a>
+</header>
+
+<div class="hero">
+  <div>
+    <h1>Veja quanto cada venda deixa no <em>seu bolso</em></h1>
+    <p class="apoio">Faturamento é o que a plataforma mostra. O VendasView mostra quanto é seu de verdade.</p>
+    <p class="lead">Conecte as plataformas onde você vende seus cursos e infoprodutos e veja, numa tela só, quanto vendeu e para onde foi cada real: taxa da plataforma, coprodutores, afiliados e o que sobrou para você.</p>
+    <a class="btn" href="#lista">Quero entrar na lista de espera</a>
+    <p class="micro">Estamos em pré-lançamento. Quem entra na lista agora garante a condição de fundador.</p>
+  </div>
+  <div class="card" aria-label="Exemplo do painel com valores fictícios">
+    <span class="tagex">Exemplo com valores fictícios</span>
+    <p class="ex-h">Você ficou com <b>R$ 5.960</b> de R$&nbsp;10.000 vendidos</p>
+    <p class="ex-s">Para onde foram os R$ 10.000 vendidos em novembro</p>
+    <div class="ribbon" role="img" aria-label="Você 59,6%, plataforma 10,4%, coprodutores 18%, afiliados 12%">
+      <div style="width:59.6%;background:var(--you)">R$ 5.960</div>
+      <div style="width:10.4%;background:var(--hot)"></div>
+      <div style="width:18%;background:var(--co)">18%</div>
+      <div style="width:12%;background:var(--af)">12%</div>
+    </div>
+    <ul class="leg">
+      <li><i style="background:var(--you)"></i>Você recebeu<b>R$ 5.960</b></li>
+      <li><i style="background:var(--hot)"></i>Taxa da plataforma<b>R$ 1.040</b></li>
+      <li><i style="background:var(--co)"></i>Coprodutores<b>R$ 1.800</b></li>
+      <li><i style="background:var(--af)"></i>Afiliados<b>R$ 1.200</b></li>
+    </ul>
+  </div>
+</div>
+</div>
+
+<section class="alt">
+  <div class="wrap narrow">
+    <h2>Você vendeu. Mas quanto ficou com você?</h2>
+    <p>Você abre a plataforma e vê um número bonito de faturamento. Aí chega o dinheiro na conta e ele é bem menor.</p>
+    <p>No caminho saiu a taxa da plataforma. Saiu a parte do coprodutor. Saiu a comissão de cada afiliado. E cada pedaço dessa conta está numa tela diferente, às vezes em plataformas diferentes, ou numa planilha que dá trabalho manter em dia.</p>
+    <p><b>Resultado:</b> você decide preço, parceria e investimento em anúncio sem saber direito quanto cada produto deixa no seu bolso.</p>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <h2>Três passos, nenhuma planilha</h2>
+    <div class="steps">
+      <div class="step"><h3>Entre com seu e-mail</h3><p>Sem instalar nada.</p></div>
+      <div class="step"><h3>Conecte onde você vende</h3><p>Uma plataforma ou várias, do jeito que for o seu caso.</p></div>
+      <div class="step"><h3>Veja para onde foi cada real</h3><p>O VendasView organiza tudo e mostra quanto vendeu, quanto foi para cada parte e quanto é seu.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap">
+    <h2>Tudo o que você precisa saber, numa tela só</h2>
+    <div class="grid g3">
+      <div class="feat you"><h3>Seu líquido real</h3><p>O valor que é seu de verdade no período, já sem taxas, coprodução e afiliados.</p></div>
+      <div class="feat hot"><h3>Quanto foi de taxa</h3><p>Quanto cada plataforma ficou das suas vendas.</p></div>
+      <div class="feat co"><h3>Quanto foi para coprodutores</h3><p>A divisão clara, sem precisar fazer a conta na mão.</p></div>
+      <div class="feat af"><h3>Quanto foi para afiliados</h3><p>Quanto suas parcerias custam e o que elas trazem.</p></div>
+      <div class="feat"><h3>Ranking de produtos</h3><p>Quais vendem mais e quais deixam mais dinheiro para você, que nem sempre são os mesmos.</p></div>
+      <div class="feat"><h3>Filtros simples</h3><p>Por produto, por plataforma e por período. Todas as plataformas juntas ou uma de cada vez.</p></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap grid">
+    <div>
+      <h2>Feito para quem vive de infoproduto</h2>
+      <ul class="chk">
+        <li>Produtores que vendem cursos, mentorias, e-books ou comunidades e querem saber quanto realmente ganham.</li>
+        <li>Coprodutores que querem enxergar a própria parte com clareza.</li>
+        <li>Quem vende em mais de uma plataforma e cansou de somar relatórios.</li>
+        <li>Quem está começando e quer entender os números desde já, sem precisar ser bom de planilha.</li>
+      </ul>
+      <p><b>Se você sabe entrar na sua plataforma de vendas, sabe usar o VendasView.</b></p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:28px">O VendasView só olha. Não mexe em nada.</h2>
+      <p>A conexão com suas plataformas é <b>só de leitura</b>. O VendasView lê seus dados de venda para montar o painel e não altera nada nas suas contas: não cria, não edita e não apaga produtos, ofertas, preços, afiliados ou pagamentos.</p>
+      <p style="margin:0">Seus dados servem para uma coisa: mostrar seus números para você.</p>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap demo">
+    <div>
+      <h2>Veja o painel antes de todo mundo</h2>
+      <p style="margin:0 0 6px">Montamos um painel de exemplo, com dados fictícios, para você ver como fica: o total vendido, o caminho de cada real e o que sobra no final.</p>
+      <p class="micro" style="margin:0">Os dados do exemplo são inventados. Os seus vão aparecer quando você conectar sua conta.</p>
+    </div>
+    <a class="btn ghost" href="/demo/">Ver o painel de exemplo</a>
+  </div>
+</section>
+
+<section id="lista">
+  <div class="wrap lista">
+    <div>
+      <h2>Garanta seu lugar e a condição de fundador</h2>
+      <p>O VendasView está quase pronto. Entre na lista para ser avisado primeiro e receber uma condição especial de fundador no lançamento.</p>
+    </div>
+    <div class="card">
+      <form id="f" novalidate>
+        <label>Seu nome<input name="nome" autocomplete="name" required maxlength="120"></label>
+        <label>Seu melhor e-mail<input name="email" type="email" autocomplete="email" required maxlength="160"></label>
+        <label>WhatsApp (opcional)<span class="hint">Só para avisos importantes do lançamento.</span><input name="whatsapp" type="tel" autocomplete="tel" maxlength="30" inputmode="tel"></label>
+        <label>Em qual plataforma você vende?
+          <select name="plataforma" required>
+            <option value="">Escolha uma opção</option>
+            <option>Hotmart</option><option>Kiwify</option><option>Eduzz</option><option>Monetizze</option><option>Outra</option>
+          </select>
+        </label>
+        <div class="hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
+        <p class="err" id="err" role="alert"></p>
+        <button class="btn" type="submit" id="bt">Quero minha condição de fundador</button>
+        <p class="micro" style="margin:0">Seus dados são usados só para falar com você sobre o VendasView. Nada de spam. Veja a <a href="/privacidade.html">Política de Privacidade</a>.</p>
+      </form>
+      <div class="ok" id="ok" role="status">
+        <svg width="56" height="56" aria-hidden="true"><use href="#logo"/></svg>
+        <h3>Você está na lista!</h3>
+        <p>Assim que o VendasView abrir, você recebe o aviso por e-mail, com a sua condição de fundador. Para não perder a mensagem, salve nosso e-mail nos seus contatos.</p>
+        <p>Enquanto isso, que tal <a href="/demo/">ver o painel de exemplo</a>?</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="alt">
+  <div class="wrap narrow">
+    <h2>Perguntas frequentes</h2>
+    <details><summary>Quanto vai custar?</summary><p>O preço ainda não foi definido. Ele será anunciado no lançamento, e quem estiver na lista de espera fica sabendo primeiro e recebe a condição de fundador.</p></details>
+    <details><summary>Quando o VendasView vai ser lançado?</summary><p>Ainda não temos data fechada. Preferimos não prometer um dia que não sabemos se vamos cumprir. Quem está na lista é avisado antes de todo mundo.</p></details>
+    <details><summary>Funciona com a plataforma onde eu vendo?</summary><p>O VendasView está sendo construído para produtores que vendem em plataformas como Hotmart, Kiwify e Eduzz. No formulário, conte onde você vende. Essa resposta ajuda a decidir quais plataformas entram primeiro.</p></details>
+    <details><summary>Conectar minha conta é seguro? O VendasView pode mudar alguma coisa?</summary><p>A conexão é só de leitura. O VendasView consegue ver seus dados de venda para montar o painel, mas não tem como alterar nada nas suas contas: produtos, ofertas, preços, afiliados e pagamentos continuam exatamente como estão.</p></details>
+    <details><summary>O VendasView é da Hotmart, da Kiwify ou da Eduzz?</summary><p>Não. O VendasView é um produto independente e não tem vínculo com essas plataformas. Ele só se conecta a elas para mostrar seus números num lugar só.</p></details>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></a>
+    <p style="margin:8px 0 0">Veja quanto cada venda deixa no seu bolso.</p>
+    <nav><a href="/privacidade.html">Política de Privacidade</a><a href="/demo/">Painel de exemplo</a><a href="#lista">Lista de espera</a></nav>
+    <p>O VendasView é um produto independente e não é afiliado, patrocinado nem endossado pela Hotmart, Kiwify, Eduzz ou Monetizze. Os nomes dessas plataformas são marcas de seus respectivos donos e aparecem aqui só para indicar compatibilidade.</p>
+    <p>© 2026 VendasView · Marca com pedido de registro no INPI.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var f=document.getElementById('f'),err=document.getElementById('err'),bt=document.getElementById('bt');
+  f.addEventListener('submit',function(e){
+    e.preventDefault();err.textContent='';
+    var d=new FormData(f);
+    if(!String(d.get('nome')||'').trim()){err.textContent='Escreva seu nome.';return}
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(d.get('email')||'').trim())){err.textContent='Confira seu e-mail.';return}
+    if(!d.get('plataforma')){err.textContent='Escolha a plataforma onde você vende.';return}
+    bt.disabled=true;bt.textContent='Enviando...';
+    fetch('/lista.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {ok:false}})}).then(function(j){
+      if(j&&j.ok){f.hidden=true;document.getElementById('ok').style.display='block'}
+      else{throw new Error((j&&j.erro)||'')}
+    }).catch(function(x){err.textContent=x.message||'Não foi possível enviar agora. Tente de novo em instantes.';bt.disabled=false;bt.textContent='Quero minha condição de fundador'});
+  });
+})();
+</script>
+</body>
+</html>
