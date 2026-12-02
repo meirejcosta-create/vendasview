@@ -8,7 +8,7 @@ if (preg_match('#^/api/v1/mailboxes/([^/]+)/send$#', $u['path'], $m)) { // Mail 
     $j = json_decode(file_get_contents('php://input'), true);
     $ok = ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Bearer mt-1' && $m[1] === 'ACteste' && !empty($j['to']);
     if ($ok) {
-        file_put_contents(__DIR__ . '/tmp/emails.jsonl', json_encode(['para' => $j['to'][0], 'assunto' => $j['subject'], 'texto' => $j['text']]) . "\n", FILE_APPEND);
+        file_put_contents((getenv('VV_CAIXA') ?: __DIR__ . '/tmp/emails.jsonl'), json_encode(['para' => $j['to'][0], 'assunto' => $j['subject'], 'texto' => $j['text']]) . "\n", FILE_APPEND);
     }
     http_response_code($ok ? 204 : 401);
     exit;

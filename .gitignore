@@ -6,3 +6,4 @@ servidor/chave.key
 servidor/erros.log
 servidor/diagnostico.txt
 lista-espera/
+/teste/ambiente/dados/
