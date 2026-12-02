@@ -99,5 +99,47 @@ ok(fundadores_vendidos() === 90, '90 fundadores contados');
 $av = array_values(array_filter(emails(), fn($x) => $x->para === 'dona@exemplo.com' && strpos($x->assunto, 'Fundador') !== false));
 ok(count($av) === 1 && strpos($av[0]->assunto, '90 de 100') !== false, 'aviso para a dona aos 90 fundadores');
 
+// troca de plano: cada assinatura em separado (código do assinante da Hotmart)
+$sub = fn($code, $plano) => ['subscription' => ['subscriber' => ['code' => $code], 'plan' => ['name' => $plano]]];
+ok(aviso('PURCHASE_APPROVED', 'bia@exemplo.com', $sub('SUB-ESS', 'Essencial mensal')) === 'novo essencial', 'Bia assina o Essencial');
+ok(aviso('PURCHASE_APPROVED', 'bia@exemplo.com', $sub('SUB-PLUS', 'Plus mensal')) === 'renovado plus', 'Bia assina o Plus (outra assinatura) e sobe de plano');
+$prox = (time() + 15 * 86400) * 1000;
+$r = receber_compra_hotmart(['id' => 'canc-ess', 'event' => 'SUBSCRIPTION_CANCELLATION', 'data' => ['product' => ['id' => 9132944],
+    'subscriber' => ['code' => 'SUB-ESS', 'email' => 'bia@exemplo.com'], 'date_next_charge' => $prox]], 'segredo-1');
+ok(strpos($r, 'outra assinatura segue ativa (plus)') === 0, 'cancelar o Essencial antigo não derruba o Plus: ' . $r);
+$b = u('bia@exemplo.com');
+ok(acesso_ativo($b) && $b['plano'] === 'plus' && $b['acesso_ate'] === null, 'Bia segue ativa no Plus, sem prazo');
+db()->prepare('INSERT INTO sessoes (hash, usuario_id, expira) VALUES (?,?,?)')->execute([hash('sha256', str_repeat('d', 64)), $b['id'], time() + 999]);
+ok(aviso('PURCHASE_REFUNDED', 'bia@exemplo.com', $sub('SUB-ESS', 'Essencial mensal')) === 'outra assinatura segue ativa (plus)', 'reembolso do Essencial antigo também não derruba o Plus');
+ok((bool)usuario_da_sessao(str_repeat('d', 64)), 'sessão da Bia continua valendo');
+ok(aviso('PURCHASE_REFUNDED', 'bia@exemplo.com', $sub('SUB-PLUS', 'Plus mensal')) === 'acesso retirado', 'reembolso do Plus (a que restava) tira o acesso');
+ok(!usuario_da_sessao(str_repeat('d', 64)) && !acesso_ativo(u('bia@exemplo.com')), 'sem nenhuma assinatura, a sessão cai');
+ok(aviso('PURCHASE_REFUNDED', 'bia@exemplo.com', $sub('SUB-XYZ', 'Plus mensal')) === 'assinatura desconhecida', 'reembolso de assinatura que não conhecemos não mexe em nada');
+
+// descer de plano: Premium cancelado vale até o fim do período, depois fica o Essencial
+ok(aviso('PURCHASE_APPROVED', 'caio@exemplo.com', $sub('SUB-PREM', 'Premium anual')) === 'novo premium', 'Caio assina o Premium');
+ok(aviso('PURCHASE_APPROVED', 'caio@exemplo.com', $sub('SUB-ESS2', 'Essencial mensal')) === 'renovado premium', 'Caio assina o Essencial e segue Premium enquanto o Premium vale');
+receber_compra_hotmart(['id' => 'canc-prem', 'event' => 'SUBSCRIPTION_CANCELLATION', 'data' => ['product' => ['id' => 9132944],
+    'subscriber' => ['code' => 'SUB-PREM', 'email' => 'caio@exemplo.com'], 'date_next_charge' => (time() + 5 * 86400) * 1000]], 'segredo-1');
+ok(u('caio@exemplo.com')['plano'] === 'premium', 'Premium cancelado vale até a próxima cobrança');
+ok(recalcular_vencidas(time() + 6 * 86400) === 1 && u('caio@exemplo.com')['plano'] === 'essencial' && acesso_ativo(u('caio@exemplo.com')), 'depois do período, fica o Essencial e o acesso segue');
+
+// cliente de antes das assinaturas separadas: a primeira assinatura de verdade assume a linha antiga
+ok(aviso('PURCHASE_APPROVED', 'dani@exemplo.com') === 'novo essencial', 'Dani comprou antes (sem código de assinante)');
+ok(aviso('PURCHASE_REFUNDED', 'dani@exemplo.com', $sub('SUB-DANI', 'Essencial mensal')) === 'acesso retirado', 'reembolso com o código de verdade tira o acesso da compra antiga');
+
+// troca da chave de criptografia (credencial que não abre = nada muda)
+$ruim = false; try { trocar_chave(); } catch (RuntimeException $e) { $ruim = true; }
+ok($ruim && db()->query("SELECT COUNT(*) FROM conexoes WHERE segredo='x'")->fetchColumn() == 1, 'troca de chave recusada se alguma credencial não abre');
+db()->exec("DELETE FROM conexoes WHERE segredo='x'");
+db()->prepare("INSERT INTO conexoes (usuario_id, plataforma, segredo, webhook_id, criado) VALUES (?, 'kiwify', ?, ?, ?)")
+    ->execute([u('bia@exemplo.com')['id'], cifrar(['client_id' => 'kid-x', 'client_secret' => 'ksec-x']), str_repeat('b', 32), time()]);
+$antes = file_get_contents(arquivo_chave());
+$n = trocar_chave();
+$todas = array_map(fn($c) => decifrar($c['segredo']), db()->query("SELECT segredo FROM conexoes")->fetchAll());
+ok($n === 1 && $todas[0]['client_secret'] === 'ksec-x' && file_get_contents(arquivo_chave()) !== $antes, 'troca de chave: credenciais abrem com a chave nova');
+ok(count(glob(arquivo_chave() . '.antiga-*')) >= 1, 'troca de chave: a antiga fica guardada ao lado');
+foreach (glob(arquivo_chave() . '.antiga-*') as $f) { unlink($f); }
+
 echo $falhas ? "\n$falhas FALHA(S)\n" : "\nTESTES DE COMPRA PASSARAM\n";
 exit($falhas ? 1 : 0);

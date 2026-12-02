@@ -2,7 +2,7 @@
 // VendasView: biblioteca do servidor (fica FORA do public_html).
 declare(strict_types=1);
 
-const VV_VERSAO_BANCO = 4;
+const VV_VERSAO_BANCO = 5;
 
 function cfg(?string $k = null)
 {
@@ -106,6 +106,20 @@ function migrar(PDO $pdo): void
             ultimo_envio INT NULL, saiu VARCHAR(20) NULL, saiu_em INT NULL)$fim");
         gravar_meta($pdo, 'versao', '4');
     }
+    if ($v < 5) {
+        // Cada assinatura do VendasView em separado: cancelar ou reembolsar uma não derruba a outra.
+        // Quem já era cliente ganha uma linha "u:<e-mail>", adotada pela primeira assinatura de verdade que chegar.
+        $fim = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS assinaturas (
+            codigo VARCHAR(120) PRIMARY KEY, usuario_id INT NOT NULL, plano VARCHAR(20) NOT NULL,
+            situacao VARCHAR(20) NOT NULL, acesso_ate INT NULL, transacao VARCHAR(64) NOT NULL DEFAULT '', atualizado INT NOT NULL)$fim");
+        $pdo->exec('CREATE INDEX ' . ($sqlite ? 'IF NOT EXISTS ' : '') . 'assinaturas_usuario ON assinaturas (usuario_id)');
+        foreach ($pdo->query("SELECT id, email, plano, situacao, acesso_ate FROM usuarios WHERE plano <> 'dona'")->fetchAll() as $u) {
+            $pdo->prepare('INSERT INTO assinaturas (codigo, usuario_id, plano, situacao, acesso_ate, atualizado) VALUES (?,?,?,?,?,?)')
+                ->execute(['u:' . $u['email'], $u['id'], $u['plano'], $u['situacao'], $u['acesso_ate'], time()]);
+        }
+        gravar_meta($pdo, 'versao', '5');
+    }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
         $email = strtolower(trim($u['email'] ?? ''));
@@ -129,16 +143,29 @@ function gravar_meta(PDO $pdo, string $k, string $v): void
 
 /* ---------- criptografia das credenciais ---------- */
 
-function chave(): string
+/** Arquivo da chave de criptografia (config 'arquivo_chave' ou chave.key ao lado deste código). */
+function arquivo_chave(): string
+{
+    return (string)(cfg('arquivo_chave') ?: __DIR__ . '/chave.key');
+}
+
+/**
+ * Chave de 32 bytes, em base64, nesta ordem: variável de ambiente VV_CHAVE (servidor próprio), 'chave' no config,
+ * arquivo da chave (criado na primeira vez). $trocar = nova chave depois de trocar_chave().
+ */
+function chave(?string $trocar = null): string
 {
     static $k = null;
+    if ($trocar !== null) {
+        $k = $trocar;
+    }
     if ($k !== null) {
         return $k;
     }
-    $txt = (string)cfg('chave');
+    $txt = (string)(getenv('VV_CHAVE') ?: cfg('chave'));
     if ($txt === '') {
         // Sem chave no config: usa (ou cria na primeira vez) o arquivo chave.key ao lado deste código.
-        $arq = cfg('arquivo_chave') ?: __DIR__ . '/chave.key';
+        $arq = arquivo_chave();
         if (!is_file($arq)) {
             file_put_contents($arq, base64_encode(random_bytes(32)), LOCK_EX);
             @chmod($arq, 0600);
@@ -176,6 +203,49 @@ function decifrar(string $blob): array
         throw new RuntimeException('não foi possível abrir a credencial');
     }
     return json_decode($p, true);
+}
+
+/**
+ * Troca a chave de criptografia: abre todas as credenciais com a chave atual, cria uma chave nova,
+ * guarda a antiga ao lado (para voltar se algo der errado) e cifra tudo de novo. Só funciona com a chave em arquivo.
+ * Devolve quantas conexões foram cifradas de novo.
+ */
+function trocar_chave(): int
+{
+    if (getenv('VV_CHAVE') || (string)cfg('chave') !== '') {
+        throw new RuntimeException('A chave não está em arquivo; troque-a onde ela estiver guardada.');
+    }
+    $pdo = db();
+    $abertas = [];
+    foreach ($pdo->query('SELECT id, segredo FROM conexoes')->fetchAll() as $c) {
+        $abertas[(int)$c['id']] = decifrar((string)$c['segredo']); // falha aqui = nada muda
+    }
+    $arq = arquivo_chave();
+    $velha = (string)file_get_contents($arq);
+    $nova = random_bytes(32);
+    $copia = $arq . '.antiga-' . date('Ymd-His');
+    if (file_put_contents($copia, $velha, LOCK_EX) === false) {
+        throw new RuntimeException('Não consegui guardar a cópia da chave antiga.');
+    }
+    @chmod($copia, 0600);
+    $pdo->beginTransaction();
+    try {
+        chave($nova);
+        $up = $pdo->prepare('UPDATE conexoes SET segredo=? WHERE id=?');
+        foreach ($abertas as $id => $dados) {
+            $up->execute([cifrar($dados), $id]);
+        }
+        if (file_put_contents($arq . '.nova', base64_encode($nova), LOCK_EX) === false || !rename($arq . '.nova', $arq)) {
+            throw new RuntimeException('Não consegui gravar a chave nova.');
+        }
+        @chmod($arq, 0600);
+        $pdo->commit();
+    } catch (Throwable $e) {
+        $pdo->rollBack();
+        chave(base64_decode(trim($velha), true) ?: null);
+        throw $e;
+    }
+    return count($abertas);
 }
 
 /* ---------- limites de tentativas ---------- */
@@ -1237,46 +1307,144 @@ function receber_compra_hotmart(array $j, string $hottok, string $chave = ''): s
     if ($u && ($u['plano'] ?? '') === 'dona') {
         return 'dona';
     }
-
-    if (in_array($evento, ['PURCHASE_APPROVED', 'PURCHASE_COMPLETE'], true)) {
+    $codigo = codigo_assinatura($d, $email);
+    $aprovada = in_array($evento, ['PURCHASE_APPROVED', 'PURCHASE_COMPLETE'], true);
+    $retirada = in_array($evento, ['PURCHASE_REFUNDED', 'PURCHASE_CHARGEBACK', 'PURCHASE_PROTEST'], true);
+    $cancelada = $evento === 'SUBSCRIPTION_CANCELLATION' || ($evento === 'PURCHASE_CANCELED' && !empty($d['subscription']));
+    if (!$aprovada && !$retirada && !$cancelada) {
+        return 'ignorado ' . $evento;
+    }
+    if (!$u) {
+        if (!$aprovada) {
+            return 'sem cliente';
+        }
         $nome = trim((string)($d['buyer']['name'] ?? ''));
         $nome = $nome !== '' ? explode(' ', $nome)[0] : '';
-        if (!$u) {
-            $pdo->prepare("INSERT INTO usuarios (email, nome, empresas, criado, plano, situacao, acesso_ate) VALUES (?,?,?,?,?, 'ativo', NULL)")
-                ->execute([$email, $nome, '[]', time(), $plano]);
-            email_de_acesso($email, $nome);
-            avisar_fundadores($plano);
-            return 'novo ' . $plano;
+        $pdo->prepare("INSERT INTO usuarios (email, nome, empresas, criado, plano, situacao, acesso_ate) VALUES (?,?,?,?,?, 'ativo', NULL)")
+            ->execute([$email, $nome, '[]', time(), $plano]);
+        $uid = (int)$pdo->lastInsertId();
+        gravar_assinatura($uid, $codigo, $plano, 'ativo', null, $transacao);
+        email_de_acesso($email, $nome);
+        avisar_fundadores($plano);
+        return 'novo ' . $plano;
+    }
+    $uid = (int)$u['id'];
+    adotar_assinatura_antiga($uid, $email, $codigo);
+    $estava = acesso_ativo($u);
+    $planoAntes = (string)$u['plano'];
+    if ($aprovada) {
+        gravar_assinatura($uid, $codigo, $plano, 'ativo', null, $transacao);
+    } else {
+        $a = $pdo->prepare('SELECT * FROM assinaturas WHERE codigo=?');
+        $a->execute([$codigo]);
+        $atual = $a->fetch() ?: null;
+        if (!$atual) {
+            return 'assinatura desconhecida';
         }
-        $estava = acesso_ativo($u);
-        $maior = (PLANOS[$plano]['dias'] ?? 0) > (PLANOS[$u['plano']]['dias'] ?? 0);
-        $pdo->prepare("UPDATE usuarios SET plano=?, situacao='ativo', acesso_ate=NULL WHERE id=?")->execute([$plano, $u['id']]);
-        if ($maior) { // plano com mais histórico: o robô busca de novo, desde mais longe
-            $pdo->prepare('UPDATE conexoes SET inicial_ok=0, precisa_sync=1 WHERE usuario_id=?')->execute([$u['id']]);
+        if ($retirada) {
+            gravar_assinatura($uid, $codigo, (string)$atual['plano'], 'retirada', time(), $transacao);
+        } else {
+            $prox = (float)($d['date_next_charge'] ?? $d['subscription']['date_next_charge'] ?? 0) / 1000;
+            $ate = $prox > time() ? (int)$prox : time();
+            gravar_assinatura($uid, $codigo, (string)$atual['plano'], 'cancelada', $ate, $transacao);
+        }
+    }
+    $r = recalcular_acesso($uid);
+    if ($aprovada) {
+        if ((PLANOS[$r['plano']]['dias'] ?? 0) > (PLANOS[$planoAntes]['dias'] ?? 0)) { // mais histórico: busca de novo
+            $pdo->prepare('UPDATE conexoes SET inicial_ok=0, precisa_sync=1 WHERE usuario_id=?')->execute([$uid]);
         }
         if (!$estava) {
             email_de_acesso($email, (string)$u['nome']);
         }
-        return ($estava ? 'renovado ' : 'reativado ') . $plano;
+        return ($estava ? 'renovado ' : 'reativado ') . $r['plano'];
     }
-    if (!$u) {
-        return 'sem cliente';
+    if ($r['ativo'] && $r['acesso_ate'] === null) {
+        return 'outra assinatura segue ativa (' . $r['plano'] . ')';
     }
-    if (in_array($evento, ['PURCHASE_REFUNDED', 'PURCHASE_CHARGEBACK', 'PURCHASE_PROTEST'], true)) {
-        $pdo->prepare("UPDATE usuarios SET situacao='cancelado', acesso_ate=? WHERE id=?")->execute([time(), $u['id']]);
-        $pdo->prepare('DELETE FROM sessoes WHERE usuario_id=?')->execute([$u['id']]);
+    if ($retirada) {
         return 'acesso retirado';
     }
-    if ($evento === 'SUBSCRIPTION_CANCELLATION' || ($evento === 'PURCHASE_CANCELED' && !empty($d['subscription']))) {
-        $prox = (float)($d['date_next_charge'] ?? $d['subscription']['date_next_charge'] ?? 0) / 1000;
-        $ate = $prox > time() ? (int)$prox : time();
-        $pdo->prepare("UPDATE usuarios SET situacao='cancelado', acesso_ate=? WHERE id=?")->execute([$ate, $u['id']]);
-        if ($ate <= time()) {
-            $pdo->prepare('DELETE FROM sessoes WHERE usuario_id=?')->execute([$u['id']]);
-        }
-        return 'cancelado até ' . date('d/m/Y', $ate);
+    return 'cancelado até ' . date('d/m/Y', (int)$r['acesso_ate']);
+}
+
+/** Código que identifica a assinatura do aviso: o do assinante na Hotmart; sem ele, uma linha por e-mail. */
+function codigo_assinatura(array $d, string $email): string
+{
+    $c = (string)($d['subscription']['subscriber']['code'] ?? $d['subscriber']['code'] ?? '');
+    return $c !== '' ? 'hm:' . mb_substr($c, 0, 100) : 'u:' . $email;
+}
+
+function gravar_assinatura(int $uid, string $codigo, string $plano, string $situacao, ?int $ate, string $transacao): void
+{
+    db()->prepare('DELETE FROM assinaturas WHERE codigo=?')->execute([$codigo]);
+    db()->prepare('INSERT INTO assinaturas (codigo, usuario_id, plano, situacao, acesso_ate, transacao, atualizado) VALUES (?,?,?,?,?,?,?)')
+        ->execute([$codigo, $uid, $plano, $situacao, $ate, mb_substr($transacao, 0, 64), time()]);
+}
+
+/** Cliente de antes das assinaturas separadas: a primeira assinatura de verdade que chega assume a linha "u:<e-mail>". */
+function adotar_assinatura_antiga(int $uid, string $email, string $codigo): void
+{
+    if (strpos($codigo, 'hm:') !== 0) {
+        return;
     }
-    return 'ignorado ' . $evento;
+    $s = db()->prepare('SELECT COUNT(*) FROM assinaturas WHERE codigo=?');
+    $s->execute([$codigo]);
+    if ((int)$s->fetchColumn() === 0) {
+        db()->prepare('UPDATE assinaturas SET codigo=? WHERE codigo=? AND usuario_id=?')->execute([$codigo, 'u:' . $email, $uid]);
+    }
+}
+
+/**
+ * Acesso do cliente = o melhor entre as assinaturas dele: ativa sem prazo vence; senão, a que vale até mais tarde.
+ * O plano é o de mais histórico entre as que ainda dão acesso. Sem nenhuma, as sessões caem na hora.
+ */
+function recalcular_acesso(int $uid, ?int $agora = null): array
+{
+    $s = db()->prepare('SELECT * FROM assinaturas WHERE usuario_id=?');
+    $s->execute([$uid]);
+    $agora = $agora ?? time();
+    $plano = '';
+    $semPrazo = false;
+    $ate = 0;
+    $ultimoPlano = 'essencial';
+    foreach ($s->fetchAll() as $a) {
+        $ultimoPlano = (string)$a['plano'];
+        $vale = $a['situacao'] === 'ativo' || ((int)$a['acesso_ate'] > $agora && $a['situacao'] === 'cancelada');
+        if (!$vale) {
+            continue;
+        }
+        if ($a['situacao'] === 'ativo') {
+            $semPrazo = true;
+        } else {
+            $ate = max($ate, (int)$a['acesso_ate']);
+        }
+        if ($plano === '' || (PLANOS[$a['plano']]['dias'] ?? 0) > (PLANOS[$plano]['dias'] ?? 0)) {
+            $plano = (string)$a['plano'];
+        }
+    }
+    $ativo = $semPrazo || $ate > $agora;
+    $acessoAte = $semPrazo ? null : ($ativo ? $ate : $agora);
+    db()->prepare('UPDATE usuarios SET plano=?, situacao=?, acesso_ate=? WHERE id=?')
+        ->execute([$plano ?: $ultimoPlano, $ativo ? 'ativo' : 'cancelado', $acessoAte, $uid]);
+    if (!$ativo) {
+        db()->prepare('DELETE FROM sessoes WHERE usuario_id=?')->execute([$uid]);
+    }
+    return ['ativo' => $ativo, 'plano' => $plano ?: $ultimoPlano, 'acesso_ate' => $acessoAte];
+}
+
+/** Roda pelo cron: refaz o plano de quem teve uma assinatura cancelada vencendo nos últimos 2 dias. */
+function recalcular_vencidas(?int $agora = null): int
+{
+    $agora = $agora ?? time();
+    $s = db()->prepare("SELECT DISTINCT usuario_id FROM assinaturas WHERE situacao='cancelada' AND acesso_ate <= ? AND acesso_ate > ?");
+    $s->execute([$agora, $agora - 2 * 86400]);
+    $n = 0;
+    foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $uid) {
+        recalcular_acesso((int)$uid, $agora);
+        $n++;
+    }
+    return $n;
 }
 
 function email_de_acesso(string $email, string $nome): void
