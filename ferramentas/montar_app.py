@@ -141,7 +141,7 @@ async function iniciar(){
   const ns=conexoes.map(c=>NOME[c.plataforma]),nomes=ns.length>1?ns.slice(0,-1).join(', ')+' e '+ns[ns.length-1]:ns[0];
   $('acct').textContent=`${nomes} de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
   const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:c.plataforma==='kiwify'?`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Eduzz (recomendado, traz os nomes dos coprodutores): cadastre este endereço no Console da Eduzz, em Webhooks, com o evento de comissão processada: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
-  const pla=D.meta.plano?`<p>Seu plano: <b>${esc(D.meta.plano)}</b>, com ${esc(D.meta.historico)} de vendas.${D.meta.upgrade?` Quer ver mais tempo para trás? <a href="${esc(D.meta.upgrade)}" target="_blank" rel="noopener">Conheça os planos com mais histórico</a>.`:''}</p>`:'';
+  const pla=D.meta.plano?`<p>Seu plano: <b>${esc(D.meta.plano)}</b>, com ${esc(D.meta.historico)} de vendas.${D.meta.upgrade&&!NA_LOJA?` Quer ver mais tempo para trás? <a href="${esc(D.meta.upgrade)}" target="_blank" rel="noopener">Conheça os planos com mais histórico</a>.`:''}</p>`:'';
   const cmp=eu.compras?`<p>Venda do VendasView: ${eu.compras.fundadores} de 100 vagas de Fundador vendidas. Endereço de aviso de compras para cadastrar na Hotmart (Ferramentas, Webhook, produto VendasView). Não compartilhe: <code style="word-break:break-all">${esc(eu.compras.url)}</code></p>`:'';
   $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${pla}${wh}${cmp}`;
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
@@ -208,6 +208,8 @@ for a,b in troca2:
     src=src.replace(a,b,1)
 src=src.replace('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icone-180.png">\n<meta name="theme-color" content="#a8802a">\n<meta name="apple-mobile-web-app-title" content="VendasView">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">',1)
 src=src.replace("iniciar().catch(e=>","if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});\niniciar().catch(e=>",1)
+# No app do Google Play (TWA) não mostramos links de compra (regra de pagamentos da loja)
+src=src.replace('<script>',"<script>\nconst NA_LOJA=(()=>{const r=document.referrer.startsWith('android-app://');try{if(r||location.search.includes('loja=play'))sessionStorage.setItem('vv_loja','1');return sessionStorage.getItem('vv_loja')==='1'}catch(e){return r}})();",1)
 src=src.replace('<title>VendasView</title>','<title>VendasView · Painel</title>',1)
 open(RAIZ+'/public_html/app/index.html','w',encoding='utf-8').write(src)
 print(len(src))
