@@ -139,6 +139,16 @@ h1{font-size:clamp(30px,8.2vw,50px);line-height:1.06;letter-spacing:-.025em;marg
 .anim li.on{opacity:1;transform:none;transition:opacity .35s,transform .35s}
 .note{font-size:14px;color:var(--soft);margin:0 0 12px}
 .res-cta{margin:0 0 12px}
+.plats-q{border:0;padding:0;margin:0 0 14px;min-width:0}
+.plats-q legend{font-weight:700;margin:0 0 8px;padding:0}
+.plats-q .hint{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.pills.pills2{grid-template-columns:1fr 1fr!important}
+.comp{background:var(--tint);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.comp-h{font-weight:800;margin:0 0 8px}
+.comp dl{margin:0;display:grid;gap:6px}
+.comp dl div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.comp dt{margin:0}.comp dd{margin:0;white-space:nowrap}
+.comp .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:800}
 .down{display:flex;justify-content:center;margin-top:6px}
 
 /* seções */
@@ -303,28 +313,47 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
     <p class="solo" id="soloMsg" role="status" hidden>Vendendo sozinho, o relatório da sua plataforma já mostra quase tudo que você precisa. O VendasView faz mais diferença quando a venda é dividida com coprodutor ou afiliado. Se quiser, calcule assim mesmo.</p>
 
     <div class="fields" id="fields" hidden>
-     <div class="f" data-f="bruto">
-      <label for="iBruto">Quanto você vendeu no mês (bruto)</label>
-      <div class="inp"><i aria-hidden="true">R$</i><input id="iBruto" name="bruto" inputmode="numeric" autocomplete="off" placeholder="20.000" aria-describedby="eBruto"></div>
-      <p class="ferr" id="eBruto" aria-live="polite"></p>
+     <fieldset class="plats-q" data-f="plat">
+      <legend>Onde você vende?<span class="hint">Pode marcar as duas.</span></legend>
+      <div class="pills pills2">
+       <label class="pill"><input type="checkbox" name="plat" value="H"><span>Hotmart</span></label>
+       <label class="pill"><input type="checkbox" name="plat" value="K"><span>Kiwify</span></label>
+      </div>
+      <p class="micro" style="margin:6px 0 0">Eduzz chegando.</p>
+      <p class="ferr" id="ePlat" aria-live="polite"></p>
+     </fieldset>
+     <div class="f" data-f="brutoH" data-plat="H" hidden>
+      <label for="iBrutoH">Quanto você vendeu na Hotmart no mês (bruto)</label>
+      <div class="inp"><i aria-hidden="true">R$</i><input id="iBrutoH" class="money" inputmode="numeric" autocomplete="off" placeholder="20.000" aria-describedby="eBrutoH"></div>
+      <p class="ferr" id="eBrutoH" aria-live="polite"></p>
      </div>
-     <div class="f" data-f="taxa">
-      <label for="iTaxa">Taxa da plataforma, em %<span class="hint">confira no seu contrato</span></label>
-      <div class="inp"><input id="iTaxa" name="taxa" inputmode="decimal" autocomplete="off" placeholder="10" aria-describedby="eTaxa"><i aria-hidden="true">%</i></div>
-      <p class="ferr" id="eTaxa" aria-live="polite"></p>
+     <div class="f" data-f="taxaH" data-plat="H" hidden>
+      <label for="iTaxaH">Taxa da Hotmart, em %<span class="hint">confira no seu contrato</span></label>
+      <div class="inp"><input id="iTaxaH" inputmode="decimal" autocomplete="off" placeholder="10" aria-describedby="eTaxaH"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eTaxaH" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="brutoK" data-plat="K" hidden>
+      <label for="iBrutoK">Quanto você vendeu na Kiwify no mês (bruto)</label>
+      <div class="inp"><i aria-hidden="true">R$</i><input id="iBrutoK" class="money" inputmode="numeric" autocomplete="off" placeholder="20.000" aria-describedby="eBrutoK"></div>
+      <p class="ferr" id="eBrutoK" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="taxaK" data-plat="K" hidden>
+      <label for="iTaxaK">Taxa da Kiwify, em %<span class="hint">confira no seu contrato</span></label>
+      <div class="inp"><input id="iTaxaK" inputmode="decimal" autocomplete="off" placeholder="10" aria-describedby="eTaxaK"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eTaxaK" aria-live="polite"></p>
      </div>
      <div class="f" data-f="afilShare" data-show="afil dois">
-      <label for="iAfilShare">Quanto das suas vendas veio de afiliados, em %</label>
+      <label for="iAfilShare">Quanto das suas vendas veio de afiliados<span class="both"> nas duas plataformas</span>, em %</label>
       <div class="inp"><input id="iAfilShare" name="afilShare" inputmode="decimal" autocomplete="off" placeholder="50" aria-describedby="eAfilShare"><i aria-hidden="true">%</i></div>
       <p class="ferr" id="eAfilShare" aria-live="polite"></p>
      </div>
      <div class="f" data-f="afilComm" data-show="afil dois">
-      <label for="iAfilComm">Comissão média dos afiliados, em %</label>
+      <label for="iAfilComm">Comissão média dos afiliados<span class="both"> nas duas plataformas</span>, em %</label>
       <div class="inp"><input id="iAfilComm" name="afilComm" inputmode="decimal" autocomplete="off" placeholder="40" aria-describedby="eAfilComm"><i aria-hidden="true">%</i></div>
       <p class="ferr" id="eAfilComm" aria-live="polite"></p>
      </div>
      <div class="f" data-f="copro" data-show="copro dois">
-      <label for="iCopro">Parte dos coprodutores, em %</label>
+      <label for="iCopro">Parte dos coprodutores<span class="both"> nas duas plataformas</span>, em %</label>
       <div class="inp"><input id="iCopro" name="copro" inputmode="decimal" autocomplete="off" placeholder="30" aria-describedby="eCopro"><i aria-hidden="true">%</i></div>
       <p class="ferr" id="eCopro" aria-live="polite"></p>
      </div>
@@ -339,18 +368,28 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    <div class="result" id="result" hidden aria-live="polite">
     <div class="res-top">
      <div class="oli oli-anot" role="img" aria-label="A Óli anotando na prancheta"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
-     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu, cerca de <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
+     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu<span id="rDuas" hidden> nas duas plataformas</span>, cerca de <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
     </div>
     <div class="clip">
      <p>A Óli anotou:</p>
      <ul id="rList" class="anim">
-      <li data-k="taxa"><i style="background:var(--hot)"></i>taxa da plataforma<b id="rTaxa"></b></li>
+      <li data-k="taxa"><i style="background:var(--hot)"></i><span id="rTaxaLbl">taxa da plataforma</span><b id="rTaxa"></b></li>
       <li data-k="afil"><i style="background:var(--af)"></i>afiliados<b id="rAfil"></b></li>
       <li data-k="copro"><i style="background:var(--co)"></i>coprodutores<b id="rCopro"></b></li>
      </ul>
      <div class="bar" aria-hidden="true"><div id="bTaxa" style="background:var(--hot)"></div><div id="bAfil" style="background:var(--af)"></div><div id="bCopro" style="background:var(--co)"></div><div id="bYou" style="background:var(--you)"></div></div>
     </div>
     <p class="note">Esse número é uma estimativa com médias. Na vida real, cada venda tem um afiliado, uma comissão e uma moeda diferente. Por isso a conta fecha mais ou menos, nunca exata.</p>
+    <div class="comp" id="rComp" hidden>
+     <p class="comp-h">Plataforma por plataforma</p>
+     <dl>
+      <div><dt>Na Hotmart ficou com você</dt><dd>cerca de <b id="rLiqH"></b></dd></div>
+      <div><dt>Na Kiwify ficou com você</dt><dd>cerca de <b id="rLiqK"></b></dd></div>
+      <div class="tot"><dt>Total das duas</dt><dd>cerca de <b id="rLiqT"></b></dd></div>
+     </dl>
+     <p class="micro" style="margin:8px 0 0">Mesma parte de afiliados e coprodutores nas duas, para a conta caber em 1 minuto.</p>
+     <p style="margin:10px 0 0">No painel, Hotmart e Kiwify já chegam somadas, venda a venda, com a taxa, o sócio e o afiliado de cada uma. E dá para ver uma de cada vez.</p>
+    </div>
     <p class="res-cta"><b>O VendasView faz essa conta venda por venda, sozinho, e monta o extrato dos sócios:</b> quanto é seu e quanto é de cada coprodutor, pronto para copiar e mandar ao contador. Veja no painel aqui embaixo, com dados de exemplo. <a href="#demo" aria-label="Ir para o painel de exemplo">↓</a></p>
    </div>
   </div>
@@ -695,11 +734,21 @@ var VV_CONFIG = {
   Array.prototype.forEach.call(form.querySelectorAll('input[name=divide]'), function(r){ r.addEventListener('change', applyChoice); });
 
   // máscara de reais: só a parte inteira, com ponto de milhar
-  var iBruto = $('iBruto');
-  iBruto.addEventListener('input', function(){
-    var raw = iBruto.value.split(',')[0].replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 10);
-    iBruto.value = raw ? fmt.format(Number(raw)) : '';
+  Array.prototype.forEach.call(fields.querySelectorAll('input.money'), function(ib){
+    ib.addEventListener('input', function(){
+      var raw = ib.value.split(',')[0].replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 10);
+      ib.value = raw ? fmt.format(Number(raw)) : '';
+    });
   });
+  function plats(){ return Array.prototype.map.call(form.querySelectorAll('input[name=plat]:checked'), function(x){ return x.value; }); }
+  function applyPlats(){
+    var ps = plats();
+    Array.prototype.forEach.call(fields.querySelectorAll('.f[data-plat]'), function(f){ f.hidden = ps.indexOf(f.getAttribute('data-plat')) < 0; });
+    Array.prototype.forEach.call(fields.querySelectorAll('.both'), function(b){ b.hidden = ps.length < 2; });
+    if (ps.length) $('ePlat').textContent = '';
+  }
+  Array.prototype.forEach.call(form.querySelectorAll('input[name=plat]'), function(x){ x.addEventListener('change', applyPlats); x.addEventListener('change', started, { once: true }); });
+  applyPlats();
   Array.prototype.forEach.call(fields.querySelectorAll('input'), function(i){ i.addEventListener('input', started, { once: true }); });
 
   function money(v){ var s = String(v || '').split(',')[0].replace(/\D/g, ''); return s ? Number(s) : NaN; }
@@ -732,24 +781,46 @@ var VV_CONFIG = {
     var c = choice();
     if (!c) { $('eDivide').textContent = 'Escolha uma das opções acima.'; form.querySelector('input[name=divide]').focus(); return; }
     var hasA = c === 'afil' || c === 'dois', hasC = c === 'copro' || c === 'dois';
+    var ps = plats();
+    if (!ps.length) { $('ePlat').textContent = 'Marque pelo menos uma plataforma.'; form.querySelector('input[name=plat]').focus(); return; }
     var v = {
-      bruto: money(iBruto.value), taxa: pct($('iTaxa').value),
       afilShare: hasA ? pct($('iAfilShare').value) : 0,
       afilComm:  hasA ? pct($('iAfilComm').value) : 0,
       copro:     hasC ? pct($('iCopro').value) : 0
     };
-    var ok = true, PE = 'Coloque um número de 0 a 100.';
-    ok = setErr('bruto', !(v.bruto > 0) ? 'Coloque quanto você vendeu no mês, em reais.' : '') && ok;
-    ok = setErr('taxa', !(v.taxa >= 0 && v.taxa <= 100) ? PE : '') && ok;
+    var ok = true, PE = 'Coloque um número de 0 a 100.', per = {};
+    ['H','K'].forEach(function(c){
+      var on = ps.indexOf(c) >= 0;
+      var br = money($('iBruto' + c).value), tx = pct($('iTaxa' + c).value);
+      ok = setErr('bruto' + c, on && !(br > 0) ? 'Coloque quanto você vendeu no mês, em reais.' : '') && ok;
+      ok = setErr('taxa' + c, on && !(tx >= 0 && tx <= 100) ? PE : '') && ok;
+      if (on) per[c] = { bruto: br, taxa: tx };
+    });
     ['afilShare','afilComm','copro'].forEach(function(k){
       var shown = k === 'copro' ? hasC : hasA;
       ok = setErr(k, shown && !(v[k] >= 0 && v[k] <= 100) ? PE : '') && ok;
     });
     if (!ok) { var bad = fields.querySelector('input[aria-invalid]'); if (bad) bad.focus(); return; }
 
-    var r = calcular(v);
+    var r = { taxa: 0, afil: 0, copro: 0, liquido: 0 }, rp = {};
+    v.bruto = 0;
+    Object.keys(per).forEach(function(c){
+      var x = calcular({ bruto: per[c].bruto, taxa: per[c].taxa, afilShare: v.afilShare, afilComm: v.afilComm, copro: v.copro });
+      rp[c] = x; v.bruto += per[c].bruto;
+      ['taxa','afil','copro','liquido'].forEach(function(k){ r[k] += x[k]; });
+    });
+    var duas = ps.length > 1;
+    $('rDuas').hidden = !duas;
+    $('rTaxaLbl').textContent = duas ? 'taxas das plataformas' : 'taxa da plataforma';
     $('rBruto').textContent = brl(v.bruto);
-    $('rLiq').textContent = brl(roundMain(r.liquido));
+    var liqMain = roundMain(r.liquido);
+    if (duas) {
+      var lh = roundPart(rp.H.liquido), lk = roundPart(rp.K.liquido);
+      $('rLiqH').textContent = brl(lh); $('rLiqK').textContent = brl(lk); $('rLiqT').textContent = brl(lh + lk);
+      liqMain = lh + lk;
+    }
+    $('rComp').hidden = !duas;
+    $('rLiq').textContent = brl(liqMain);
     $('rTaxa').textContent = brl(roundPart(r.taxa));
     $('rAfil').textContent = brl(roundPart(r.afil));
     $('rCopro').textContent = brl(roundPart(r.copro));
@@ -780,10 +851,10 @@ var VV_CONFIG = {
     // eventos: nunca mandar o valor do faturamento
     var afilSim = hasA && v.afilShare > 0 && v.afilComm > 0;
     var coproSim = hasC && v.copro > 0;
-    var neutros = { copro: coproSim ? 'sim' : 'nao', afil: afilSim ? 'sim' : 'nao' };
+    var neutros = { copro: coproSim ? 'sim' : 'nao', afil: afilSim ? 'sim' : 'nao', plataformas: String(ps.length) };
     vvEvent('CalculoConcluido', neutros, { once: true });
     if (v.bruto >= VV_CONFIG.corteQualificado && (afilSim || coproSim)) {
-      vvEvent('CalculoQualificado', { faixa: v.bruto >= 50000 ? 'B' : 'A', copro: neutros.copro, afil: neutros.afil }, { once: true });
+      vvEvent('CalculoQualificado', { faixa: v.bruto >= 50000 ? 'B' : 'A', copro: neutros.copro, afil: neutros.afil, plataformas: neutros.plataformas }, { once: true });
     }
     showSticky = true; updateSticky();
   });
