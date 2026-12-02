@@ -1449,7 +1449,7 @@ function sequencia_email(int $n, string $email): array
                . "Não estou dizendo qual produto você deve priorizar. Estou dizendo que, com o líquido por produto na tela, a decisão fica com você e com o número certo.\n\n"
                . ($vagas
                    ? "Para começar: Fundador, R$ 297 por ano e renovando sempre a R$ 297 enquanto você assinar (o anual normal é R$ 397; só 100 vagas), ou Essencial, R$ 47/mês. Os dois com 12 meses de histórico.\n\n"
-                   : "Para começar: Essencial, R$ 47/mês, com 12 meses de histórico.\n\n")
+                   : "As 100 vagas de Fundador já foram. Hoje você começa pelo Essencial: R$ 47/mês, com 12 meses de histórico.\n\n")
                . "Escolher meu plano: " . $u('/', '#planos') . "\n\nÓli";
             break;
         default:
@@ -1463,7 +1463,7 @@ function sequencia_email(int $n, string $email): array
                . "Ver meu líquido real: " . $u('/', '#planos') . "\n\n"
                . "Bruto é o que você vende. Líquido é o que fica.\nÓli no líquido.";
     }
-    $t .= "\n\n--\nNão quer mais receber estes e-mails? Saia com um clique: " . url_descadastro($email);
+    $t .= "\n\n--\nNão quer mais receber os e-mails da Óli? Um clique e você sai na hora: " . url_descadastro($email);
     return [$a, $t];
 }
 

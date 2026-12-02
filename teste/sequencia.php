@@ -88,6 +88,6 @@ db()->exec("UPDATE usuarios SET plano='fundador'");
 for ($i = 0; $i < 100; $i++) { db()->prepare("INSERT INTO usuarios (email, nome, empresas, criado, plano) VALUES (?,?,?,?, 'fundador')")->execute(["f$i@x.com", '', '[]', 0]); }
 [$a5, $t5] = sequencia_email(5, 'x@exemplo.com');
 [, $t4] = sequencia_email(4, 'x@exemplo.com');
-ok($a5 === 'Último e-mail desta série' && strpos($t5, 'Essencial sai por R$ 47') !== false && strpos($t4, 'Fundador') === false, 'sem vagas: textos sem Fundador');
+ok($a5 === 'Último e-mail desta série' && strpos($t5, 'Essencial sai por R$ 47') !== false && strpos($t4, 'As 100 vagas de Fundador já foram') !== false, 'sem vagas: textos sem Fundador');
 echo $falhas ? "\n$falhas FALHA(S)\n" : "\nSEQUENCIA OK\n";
 exit($falhas ? 1 : 0);
