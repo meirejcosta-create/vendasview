@@ -3,6 +3,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<meta name="theme-color" content="#a8802a">
+<meta name="apple-mobile-web-app-title" content="VendasView">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>[hidden]{display:none!important}</style>
 <meta charset="utf-8">
 <title>VendasView · Painel</title>
@@ -472,7 +478,9 @@ async function iniciar(){
   const ns=conexoes.map(c=>NOME[c.plataforma]),nomes=ns.length>1?ns.slice(0,-1).join(', ')+' e '+ns[ns.length-1]:ns[0];
   $('acct').textContent=`${nomes} de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
   const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:c.plataforma==='kiwify'?`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Eduzz (recomendado, traz os nomes dos coprodutores): cadastre este endereço no Console da Eduzz, em Webhooks, com o evento de comissão processada: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
-  $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${wh}`;
+  const pla=D.meta.plano?`<p>Seu plano: <b>${esc(D.meta.plano)}</b>, com ${esc(D.meta.historico)} de vendas.${D.meta.upgrade?` Quer ver mais tempo para trás? <a href="${esc(D.meta.upgrade)}" target="_blank" rel="noopener">Conheça os planos com mais histórico</a>.`:''}</p>`:'';
+  const cmp=eu.compras?`<p>Venda do VendasView: ${eu.compras.fundadores} de 100 vagas de Fundador vendidas. Endereço de aviso de compras para cadastrar na Hotmart (Ferramentas, Webhook, produto VendasView). Não compartilhe: <code style="word-break:break-all">${esc(eu.compras.url)}</code></p>`:'';
+  $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${pla}${wh}${cmp}`;
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
   if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
   controls();render();
@@ -492,6 +500,7 @@ $('btnPlat').onclick=abrirConectar;$('bPainel').onclick=()=>tela(null);
 const sairJa=async()=>{try{await api('sair',{})}catch(e){}location.reload()};
 $('btnSair').onclick=sairJa;$('bSair2').onclick=sairJa;
 $('btnAtualizar').onclick=async()=>{try{await api('atualizar',{});toast('Pedido feito. Em até 10 minutos os números novos aparecem.')}catch(e){toast(e.message)}};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 iniciar().catch(e=>{$('heroH').textContent='Não consegui carregar os dados.'});
 }
 </script>

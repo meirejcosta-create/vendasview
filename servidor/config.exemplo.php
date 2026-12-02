@@ -26,6 +26,16 @@ return [
     // Endereço público do app (sem barra no fim)
     'url_app' => 'https://vendasview.com/app',
 
+    // Venda do VendasView pela Hotmart. O endereço de aviso (compra.php?k=...) aparece no rodapé do painel da dona.
+    'produto_hotmart' => '9132944',        // só compras deste produto liberam acesso
+    'hotmart_hottok' => '',                // opcional: hottok da Hotmart, aceito além da chave do endereço
+    'planos_por_oferta' => [               // opcional: código da oferta => fundador|essencial|plus|premium
+        // 'abc123xy' => 'fundador',      //  (sem isso, o plano vem do nome do plano na Hotmart)
+    ],
+    'email_suporte' => 'contato@vendasview.com',
+    'email_avisos' => '',                  // aviso de 90 e 100 vagas de Fundador (vazio = 1º e-mail da lista)
+    'link_planos' => 'https://vendasview.com/#planos', // botão de mais histórico no painel
+
     // Fuso das datas das vendas
     'fuso' => 'America/Sao_Paulo',
 ];

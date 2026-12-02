@@ -2,7 +2,7 @@
 // VendasView: biblioteca do servidor (fica FORA do public_html).
 declare(strict_types=1);
 
-const VV_VERSAO_BANCO = 2;
+const VV_VERSAO_BANCO = 3;
 
 function cfg(?string $k = null)
 {
@@ -84,6 +84,19 @@ function migrar(PDO $pdo): void
             usuario_id INT NOT NULL, fatura VARCHAR(64) NOT NULL, dados TEXT NOT NULL, criado INT NOT NULL,
             PRIMARY KEY (usuario_id, fatura))$fim");
         gravar_meta($pdo, 'versao', '2');
+    }
+    if ($v < 3) {
+        // Clientes que compram pela Hotmart: plano, situação e até quando vale o acesso.
+        // Quem já existia (lista fechada da etapa 1) vira 'dona': acesso sem limite.
+        $fim = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $id = $sqlite ? 'INTEGER PRIMARY KEY AUTOINCREMENT' : 'INT UNSIGNED AUTO_INCREMENT PRIMARY KEY';
+        $pdo->exec("ALTER TABLE usuarios ADD COLUMN plano VARCHAR(20) NOT NULL DEFAULT 'dona'");
+        $pdo->exec("ALTER TABLE usuarios ADD COLUMN situacao VARCHAR(20) NOT NULL DEFAULT 'ativo'");
+        $pdo->exec('ALTER TABLE usuarios ADD COLUMN acesso_ate INT NULL');
+        $pdo->exec("CREATE TABLE IF NOT EXISTS compras (
+            id $id, evento_id VARCHAR(80) NOT NULL UNIQUE, evento VARCHAR(40) NOT NULL, email VARCHAR(190) NOT NULL,
+            transacao VARCHAR(64) NOT NULL DEFAULT '', plano VARCHAR(20) NOT NULL DEFAULT '', criado INT NOT NULL)$fim");
+        gravar_meta($pdo, 'versao', '3');
     }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
@@ -186,11 +199,20 @@ function pedir_codigo(string $email, string $ip): void
     if (!limite('ip:' . $ip, 20, 3600) || !limite('email:' . $email, 5, 3600)) {
         throw new DomainException('Muitos pedidos de código. Espere alguns minutos e tente de novo.');
     }
-    $s = db()->prepare('SELECT id, nome FROM usuarios WHERE email=?');
+    $s = db()->prepare('SELECT * FROM usuarios WHERE email=?');
     $s->execute([$email]);
     $u = $s->fetch();
     if (!$u) {
         return; // não revela se o e-mail existe
+    }
+    if (!acesso_ativo($u)) {
+        if (limite('fim:' . $email, 1, 86400)) {
+            enviar_email($email, 'Seu acesso ao VendasView não está ativo',
+                "Olá!\n\nRecebemos um pedido para entrar no VendasView com este e-mail, mas a assinatura dele não está ativa agora.\n\n" .
+                "Para voltar a ver o seu painel, assine de novo em https://vendasview.com. Suas conexões continuam guardadas.\n\n" .
+                'Ficou com alguma dúvida? Escreva para ' . suporte() . " que a gente ajuda.\n\nEquipe VendasView");
+        }
+        return;
     }
     $codigo = str_pad((string)random_int(0, 999999), 6, '0', STR_PAD_LEFT);
     db()->prepare('DELETE FROM codigos WHERE usuario_id=?')->execute([$u['id']]);
@@ -260,7 +282,8 @@ function usuario_da_sessao(?string $token): ?array
     }
     $s = db()->prepare('SELECT u.* FROM sessoes s JOIN usuarios u ON u.id=s.usuario_id WHERE s.hash=? AND s.expira > ?');
     $s->execute([hash('sha256', $token), time()]);
-    return $s->fetch() ?: null;
+    $u = $s->fetch();
+    return $u && acesso_ativo($u) ? $u : null;
 }
 
 function sair(?string $token): void
@@ -608,7 +631,7 @@ function sincronizar_hotmart(array $con, ?int $agora = null): int
     $agora = $agora ?? time();
     $cred = decifrar($con['segredo']);
     $token = hotmart_token($cred);
-    $dias = $con['inicial_ok'] ? 45 : 400;
+    $dias = $con['inicial_ok'] ? 45 : dias_iniciais((int)$con['usuario_id']);
     $inicio = $agora - $dias * 86400;
     $total = 0;
     $ucode = (string)($con['ucode_dono'] ?? '');
@@ -801,7 +824,7 @@ function sincronizar_kiwify(array $con, ?int $agora = null): int
     $agora = $agora ?? time();
     $cred = decifrar($con['segredo']);
     $token = kiwify_token($cred);
-    $dias = $con['inicial_ok'] ? 45 : 400;
+    $dias = $con['inicial_ok'] ? 45 : dias_iniciais((int)$con['usuario_id']);
     $hoje = strtotime(date('Y-m-d', $agora) . ' 00:00:00');
     $inicio = $hoje - $dias * 86400;
     $fimTudo = $hoje + 86400;
@@ -937,7 +960,7 @@ function sincronizar_eduzz(array $con, ?int $agora = null): int
     foreach ($s->fetchAll() as $r) {
         $nomes[$r['fatura']] = json_decode((string)$r['dados'], true);
     }
-    $dias = $con['inicial_ok'] ? 45 : 400;
+    $dias = $con['inicial_ok'] ? 45 : dias_iniciais((int)$con['usuario_id']);
     $inicio = $agora - $dias * 86400;
     $total = 0;
     for ($a = $inicio; $a < $agora; $a += 30 * 86400) {
@@ -994,8 +1017,10 @@ function dados_do_painel(array $u): array
 {
     $uid = (int)$u['id'];
     $empresas = array_map('mb_strtolower', (array)(json_decode((string)$u['empresas'], true) ?: []));
-    $s = db()->prepare('SELECT * FROM vendas WHERE usuario_id=? ORDER BY data');
-    $s->execute([$uid]);
+    $meses = PLANOS[$u['plano'] ?? 'dona']['meses'] ?? null;
+    $corte = $meses ? date('Y-m-d', strtotime("-$meses months")) : '0000-00-00';
+    $s = db()->prepare('SELECT * FROM vendas WHERE usuario_id=? AND data >= ? ORDER BY data');
+    $s->execute([$uid, $corte]);
     $vendas = [];
     $nomes = [];
     $coprodPor = [];
@@ -1050,6 +1075,9 @@ function dados_do_painel(array $u): array
             'fim' => date('Y-m-d'),
             'atualizado' => $ultima ? date('d/m/Y \à\s H:i', $ultima) : 'ainda não',
             'plataformas' => $plats,
+            'plano' => PLANOS[$u['plano'] ?? 'dona']['nome'] ?? '',
+            'historico' => $meses ? ($meses <= 12 ? 'últimos 12 meses' : 'últimos ' . intdiv($meses, 12) . ' anos') : 'todo o histórico',
+            'upgrade' => $meses ? (string)(cfg('link_planos') ?: 'https://vendasview.com/#planos') : '',
         ],
         'nomes' => (object)$nomes,
         'produtos' => array_values(array_map(fn($p) => ['ofertas' => implode(', ', array_keys($p['ofertas']))] + $p, $produtos)),
@@ -1061,4 +1089,200 @@ function dados_do_painel(array $u): array
         ], $souCo)),
         'vendas' => $vendas,
     ];
+}
+
+
+/* ---------- clientes: compras do VendasView pela Hotmart ---------- */
+
+// meses = quanto histórico o painel mostra (null = tudo); dias = quanto o robô busca na primeira vez.
+const PLANOS = [
+    'dona' => ['nome' => '', 'meses' => null, 'dias' => 400],
+    'fundador' => ['nome' => 'Fundador', 'meses' => 12, 'dias' => 400],
+    'essencial' => ['nome' => 'Essencial', 'meses' => 12, 'dias' => 400],
+    'plus' => ['nome' => 'Plus', 'meses' => 36, 'dias' => 1130],
+    'premium' => ['nome' => 'Premium', 'meses' => null, 'dias' => 2200],
+];
+const VV_VAGAS_FUNDADOR = 100;
+
+function suporte(): string
+{
+    return (string)(cfg('email_suporte') ?: 'contato@vendasview.com');
+}
+
+function acesso_ativo(array $u): bool
+{
+    if (($u['plano'] ?? 'dona') === 'dona') {
+        return true;
+    }
+    if (!empty($u['acesso_ate'])) { // cancelou: vale até o fim do período já pago
+        return (int)$u['acesso_ate'] > time();
+    }
+    return ($u['situacao'] ?? '') === 'ativo';
+}
+
+function dias_iniciais(int $uid): int
+{
+    $s = db()->prepare('SELECT plano FROM usuarios WHERE id=?');
+    $s->execute([$uid]);
+    return PLANOS[(string)$s->fetchColumn()]['dias'] ?? 400;
+}
+
+/** Descobre o plano pela oferta (config 'planos_por_oferta') ou pelo nome do plano/oferta na Hotmart. */
+function plano_da_compra(array $d): string
+{
+    $oferta = (string)($d['purchase']['offer']['code'] ?? '');
+    $mapa = (array)(cfg('planos_por_oferta') ?? []);
+    if ($oferta !== '' && isset($mapa[$oferta], PLANOS[$mapa[$oferta]])) {
+        return $mapa[$oferta];
+    }
+    $txt = mb_strtolower(implode(' ', [
+        $d['subscription']['plan']['name'] ?? '', $d['purchase']['offer']['name'] ?? '',
+        $d['purchase']['origin']['sck'] ?? '', $d['purchase']['origin']['src'] ?? '', $d['purchase']['origin']['xcod'] ?? '',
+    ]));
+    foreach (['fundador', 'premium', 'plus', 'essencial'] as $p) {
+        if (strpos($txt, $p) !== false) {
+            return $p;
+        }
+    }
+    return 'essencial';
+}
+
+/**
+ * Recebe o aviso da Hotmart (webhook 2.0) de uma compra do próprio VendasView.
+ * Compra aprovada: cria ou reativa o cliente e manda o e-mail de acesso.
+ * Reembolso, chargeback: tira o acesso na hora. Assinatura cancelada: vale até o fim do período pago.
+ * Devolve o que foi feito (para o log e os testes).
+ */
+function receber_compra_hotmart(array $j, string $hottok, string $chave = ''): string
+{
+    $esperado = (string)cfg('hotmart_hottok');
+    $porHottok = $esperado !== '' && hash_equals($esperado, $hottok);
+    $porChave = $chave !== '' && hash_equals(segredo_compras(), $chave);
+    if (!$porHottok && !$porChave) {
+        throw new DomainException('chave');
+    }
+    $evento = strtoupper((string)($j['event'] ?? ''));
+    $d = (array)($j['data'] ?? []);
+    $prod = (string)($d['product']['id'] ?? '');
+    $meu = (string)(cfg('produto_hotmart') ?? '9132944');
+    if ($meu !== '' && $prod !== $meu) {
+        return 'outro produto';
+    }
+    $email = strtolower(trim((string)($d['buyer']['email'] ?? $d['subscriber']['email'] ?? '')));
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        return 'sem e-mail';
+    }
+    $eid = (string)($j['id'] ?? '');
+    if ($eid === '') {
+        $eid = hash('sha256', json_encode($j));
+    }
+    $transacao = (string)($d['purchase']['transaction'] ?? '');
+    $plano = plano_da_compra($d);
+    $pdo = db();
+    try {
+        $pdo->prepare('INSERT INTO compras (evento_id, evento, email, transacao, plano, criado) VALUES (?,?,?,?,?,?)')
+            ->execute([mb_substr($eid, 0, 80), mb_substr($evento, 0, 40), $email, mb_substr($transacao, 0, 64), $plano, time()]);
+    } catch (PDOException $e) {
+        return 'repetido'; // a Hotmart reenvia o mesmo aviso; só vale uma vez
+    }
+    $s = $pdo->prepare('SELECT * FROM usuarios WHERE email=?');
+    $s->execute([$email]);
+    $u = $s->fetch() ?: null;
+    if ($u && ($u['plano'] ?? '') === 'dona') {
+        return 'dona';
+    }
+
+    if (in_array($evento, ['PURCHASE_APPROVED', 'PURCHASE_COMPLETE'], true)) {
+        $nome = trim((string)($d['buyer']['name'] ?? ''));
+        $nome = $nome !== '' ? explode(' ', $nome)[0] : '';
+        if (!$u) {
+            $pdo->prepare("INSERT INTO usuarios (email, nome, empresas, criado, plano, situacao, acesso_ate) VALUES (?,?,?,?,?, 'ativo', NULL)")
+                ->execute([$email, $nome, '[]', time(), $plano]);
+            email_de_acesso($email, $nome);
+            avisar_fundadores($plano);
+            return 'novo ' . $plano;
+        }
+        $estava = acesso_ativo($u);
+        $maior = (PLANOS[$plano]['dias'] ?? 0) > (PLANOS[$u['plano']]['dias'] ?? 0);
+        $pdo->prepare("UPDATE usuarios SET plano=?, situacao='ativo', acesso_ate=NULL WHERE id=?")->execute([$plano, $u['id']]);
+        if ($maior) { // plano com mais histórico: o robô busca de novo, desde mais longe
+            $pdo->prepare('UPDATE conexoes SET inicial_ok=0, precisa_sync=1 WHERE usuario_id=?')->execute([$u['id']]);
+        }
+        if (!$estava) {
+            email_de_acesso($email, (string)$u['nome']);
+        }
+        return ($estava ? 'renovado ' : 'reativado ') . $plano;
+    }
+    if (!$u) {
+        return 'sem cliente';
+    }
+    if (in_array($evento, ['PURCHASE_REFUNDED', 'PURCHASE_CHARGEBACK', 'PURCHASE_PROTEST'], true)) {
+        $pdo->prepare("UPDATE usuarios SET situacao='cancelado', acesso_ate=? WHERE id=?")->execute([time(), $u['id']]);
+        $pdo->prepare('DELETE FROM sessoes WHERE usuario_id=?')->execute([$u['id']]);
+        return 'acesso retirado';
+    }
+    if ($evento === 'SUBSCRIPTION_CANCELLATION' || ($evento === 'PURCHASE_CANCELED' && !empty($d['subscription']))) {
+        $prox = (float)($d['date_next_charge'] ?? $d['subscription']['date_next_charge'] ?? 0) / 1000;
+        $ate = $prox > time() ? (int)$prox : time();
+        $pdo->prepare("UPDATE usuarios SET situacao='cancelado', acesso_ate=? WHERE id=?")->execute([$ate, $u['id']]);
+        if ($ate <= time()) {
+            $pdo->prepare('DELETE FROM sessoes WHERE usuario_id=?')->execute([$u['id']]);
+        }
+        return 'cancelado até ' . date('d/m/Y', $ate);
+    }
+    return 'ignorado ' . $evento;
+}
+
+function email_de_acesso(string $email, string $nome): void
+{
+    // Texto: seção 5 de textos-produto-hotmart.md (Ad Creative Strategist + Content Creator + Offer & Lead Gen Strategist).
+    enviar_email($email, 'Seu acesso ao VendasView está liberado',
+        'Olá' . ($nome !== '' ? ', ' . $nome : '') . "! Que bom ter você no VendasView.\n\n" .
+        "Para começar, são 3 passos:\n\n" .
+        "1. Acesse vendasview.com/app\n" .
+        "2. Entre com o mesmo e-mail que você usou na compra. Vamos mandar um código de acesso para ele.\n" .
+        "3. Conecte sua conta Hotmart ou Kiwify. O passo a passo na tela guia você do início ao fim.\n\n" .
+        "A conexão é só de leitura: o VendasView vê suas vendas, mas não muda nada na sua conta.\n\n" .
+        'Ficou com alguma dúvida? Escreva para ' . suporte() . " que a gente ajuda.\n\nUm abraço,\nEquipe VendasView");
+}
+
+function fundadores_vendidos(): int
+{
+    return (int)db()->query("SELECT COUNT(*) FROM usuarios WHERE plano='fundador'")->fetchColumn();
+}
+
+/** Avisa a dona quando as vagas de Fundador estão acabando (a Hotmart não trava sozinha). */
+function avisar_fundadores(string $plano): void
+{
+    $para = (string)(cfg('email_avisos') ?: (((array)cfg('usuarios_iniciais'))[0]['email'] ?? ''));
+    if ($plano !== 'fundador' || $para === '') {
+        return;
+    }
+    $n = fundadores_vendidos();
+    if ($n === 90 || $n >= VV_VAGAS_FUNDADOR) {
+        try {
+            enviar_email($para, "VendasView: $n de " . VV_VAGAS_FUNDADOR . ' vagas de Fundador vendidas',
+                $n >= VV_VAGAS_FUNDADOR
+                    ? "As vagas de Fundador acabaram ($n vendidas). Desative a oferta Fundador na Hotmart agora para não vender além das " . VV_VAGAS_FUNDADOR . '.'
+                    : "Já foram $n vagas de Fundador. Faltam " . (VV_VAGAS_FUNDADOR - $n) . '. Quando chegar a ' . VV_VAGAS_FUNDADOR . ', desative a oferta na Hotmart.');
+        } catch (Throwable $e) {
+            error_log('VendasView aviso fundadores: ' . $e->getMessage());
+        }
+    }
+}
+
+/** Chave secreta do endereço de aviso de compras. Criada sozinha na primeira vez, guardada no banco. */
+function segredo_compras(): string
+{
+    $v = db()->query("SELECT valor FROM vv_meta WHERE chave='segredo_compras'")->fetchColumn();
+    if (!$v) {
+        $v = bin2hex(random_bytes(20));
+        gravar_meta(db(), 'segredo_compras', $v);
+    }
+    return (string)$v;
+}
+
+function url_compras(): string
+{
+    return rtrim((string)cfg('url_app'), '/') . '/compra.php?k=' . segredo_compras();
 }
