@@ -185,6 +185,27 @@ troca=[
 for a,b in troca:
     assert a in src,a
     src=src.replace(a,b,1)
+
+# Períodos longos para os planos Plus e Premium, e o mesmo mês em outros anos
+troca2=[
+ ("const PER=[['mes','Este mês'],['30d','30 dias'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses']];",
+  "const PER0=[['mes','Este mês'],['30d','30 dias'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses']],PERL=[['24m','2 anos',731],['36m','3 anos',1096],['tudo','Tudo',0]];let PER=PER0.slice();\nconst DIAS={'30d':30,'3m':91,'6m':182,'12m':366,'24m':731,'36m':1096};\nfunction montaPer(){const ini=D.vendas.reduce((m,x)=>x.d<m?x.d:m,D.meta.fim);const span=(new Date(D.meta.fim)-new Date(ini))/864e5;PER=PER0.slice();if(span>370){PERL.forEach(([k,l,n])=>{if(k==='tudo'||span>n-366+30)PER.push([k,l])})}if(!PER.some(p=>p[0]===st.per))st.per='12m'}"),
+ ("  const n={'30d':30,'3m':91,'6m':182,'12m':366}[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}",
+  "  if(st.per==='tudo')return D.vendas.reduce((m,x)=>x.d<m?x.d:m,D.meta.fim);\n  const n=DIAS[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}"),
+ ("  $('fPer').innerHTML=PER.map(","  montaPer();$('fPer').innerHTML=PER.map("),
+ ("${per==='este mês'?'neste mês':'nos últimos '+per}","${per==='este mês'?'neste mês':per==='tudo'?'em todo o histórico':'nos últimos '+per}"),
+ ("if(cw>=34||(keys.length-1-i)%2===0)g+=","if((keys.length-1-i)%stp===0)g+="),
+ ('      <div class="fig" id="fig"></div>','      <div class="fig" id="fig"></div>\n      <p class="note" id="anos" hidden></p>'),
+ ("  hero(t);kpis(t);chart(arr);","  hero(t);kpis(t);chart(arr);anos();"),
+ ("if(o.b&&(cw>=58||o.b===mx))g+=","if(o.b&&(cw>=58||(o.b===mx&&!(lab++))))g+="),
+ ("let g='';const y=v=>T+","let g='',lab=0;const stp=cw>=34?1:Math.ceil(50/cw);const y=v=>T+"),
+ ("${MES[+k.slice(5)-1]}${k.slice(5)==='01'||i===0?' '+k.slice(2,4):''}","${MES[+k.slice(5)-1]}${stp>1||k.slice(5)==='01'||i===0?' '+k.slice(2,4):''}"),
+ ("function chart(arr){",
+  "function anos(){const el=$('anos');const mm=D.meta.fim.slice(5,7);const all=D.vendas.filter(x=>x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&(st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)));const y={};all.forEach(x=>{if(x.d.slice(5,7)===mm){const k=x.d.slice(0,4);y[k]=(y[k]||0)+x.v}});const ks=Object.keys(y).sort().reverse();\n  if(ks.length<2||!PER.some(p=>p[0]==='24m')){el.hidden=true;return}el.hidden=false;const NM=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+mm-1];el.innerHTML='<b>Mês de '+NM+' em cada ano</b>, o que ficou com você: '+ks.map(k=>esc(k)+(k===D.meta.fim.slice(0,4)?' (até agora)':'')+' '+esc(mbig(y[k],st.cur))).join(' · ')}\nfunction chart(arr){"),
+]
+for a,b in troca2:
+    assert a in src,a
+    src=src.replace(a,b,1)
 src=src.replace('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">\n<link rel="manifest" href="manifest.webmanifest">\n<link rel="apple-touch-icon" href="icone-180.png">\n<meta name="theme-color" content="#a8802a">\n<meta name="apple-mobile-web-app-title" content="VendasView">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">',1)
 src=src.replace("iniciar().catch(e=>","if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});\niniciar().catch(e=>",1)
 src=src.replace('<title>VendasView</title>','<title>VendasView · Painel</title>',1)

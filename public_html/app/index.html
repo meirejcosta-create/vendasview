@@ -199,6 +199,7 @@ footer .word{font-size:19px}
       <h2>Mês a mês</h2>
       <p class="note">Barra inteira = faturamento bruto do mês. Parte verde = o que ficou com você (valor em cima).</p>
       <div class="fig" id="fig"></div>
+      <p class="note" id="anos" hidden></p>
     </div>
     <div class="card">
       <h2>Quem ganhou com suas vendas</h2>
@@ -328,10 +329,13 @@ const mbig=(v,c)=>v>=1000?sym(c)+(v/1000).toLocaleString('pt-BR',{maximumFractio
 const pct=x=>isFinite(x)?(x*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
 const fdate=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y};
 
-const PER=[['mes','Este mês'],['30d','30 dias'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses']];
+const PER0=[['mes','Este mês'],['30d','30 dias'],['3m','3 meses'],['6m','6 meses'],['12m','12 meses']],PERL=[['24m','2 anos',731],['36m','3 anos',1096],['tudo','Tudo',0]];let PER=PER0.slice();
+const DIAS={'30d':30,'3m':91,'6m':182,'12m':366,'24m':731,'36m':1096};
+function montaPer(){const ini=D.vendas.reduce((m,x)=>x.d<m?x.d:m,D.meta.fim);const span=(new Date(D.meta.fim)-new Date(ini))/864e5;PER=PER0.slice();if(span>370){PERL.forEach(([k,l,n])=>{if(k==='tudo'||span>n-366+30)PER.push([k,l])})}if(!PER.some(p=>p[0]===st.per))st.per='12m'}
 function since(){const end=new Date(D.meta.fim+'T23:59:59');const d=new Date(end);
   if(st.per==='mes')return D.meta.fim.slice(0,7)+'-01';
-  const n={'30d':30,'3m':91,'6m':182,'12m':366}[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}
+  if(st.per==='tudo')return D.vendas.reduce((m,x)=>x.d<m?x.d:m,D.meta.fim);
+  const n=DIAS[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}
 function sel(prodOnly){const s=since();return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&(prodOnly===false||((st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)))))}
 function sum(arr){const t={n:arr.length,b:0,v:0,h:0,c:0,a:0,own:0};arr.forEach(x=>{t.b+=x.b;t.v+=x.v;t.h+=x.h;t.c+=x.c;t.a+=x.a;x.cp.forEach(z=>{if(z[3])t.own+=z[1]})});return t}
 const PLN={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];
@@ -346,14 +350,14 @@ function controls(){
   $('fCo').innerHTML='<option value="">Todos os coprodutores</option>'+cos.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   $('fCo').value=st.co;
   const pls=plats();$('fPlat').innerHTML=pls.length>1?[['all','Todas as plataformas'],...pls.map(k=>[k,PLN[k]||k])].map(([k,l])=>`<button class="chip" data-pl="${esc(k)}" aria-pressed="${st.pl===k}">${esc(l)}</button>`).join(''):'';
-  $('fPer').innerHTML=PER.map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${st.per===k}">${l}</button>`).join('');
+  montaPer();$('fPer').innerHTML=PER.map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${st.per===k}">${l}</button>`).join('');
   const curs=[...new Set(D.vendas.map(x=>x.m))];
   $('fCur').innerHTML=curs.length>1?curs.map(c=>`<button class="chip" data-cur="${esc(c)}" aria-pressed="${st.cur===c}">${c==='BRL'?'Reais (R$)':c==='USD'?'Dólar (US$)':esc(c)}</button>`).join(''):'';
 }
 function hero(t){
   const c=st.cur,per=PER.find(p=>p[0]===st.per)[1].toLowerCase();
   $('heroH').innerHTML=t.b?`Você ficou com <em>${esc(mbig(t.v,c))}</em> de ${esc(mbig(t.b,c))} vendidos`:'Nenhuma venda neste filtro';
-  $('heroP').textContent=t.b?`${pct(t.v/t.b)} do que entrou ficou com você ${per==='este mês'?'neste mês':'nos últimos '+per}.${t.own?` Somando suas empresas coprodutoras, foram ${mbig(t.v+t.own,c)}.`:''}`:'Escolha outro período, produto ou moeda.';
+  $('heroP').textContent=t.b?`${pct(t.v/t.b)} do que entrou ficou com você ${per==='este mês'?'neste mês':per==='tudo'?'em todo o histórico':'nos últimos '+per}.${t.own?` Somando suas empresas coprodutoras, foram ${mbig(t.v+t.own,c)}.`:''}`:'Escolha outro período, produto ou moeda.';
   $('splitTitle').textContent=t.b?`Para onde foram os ${money(t.b,c)} vendidos`:'Para onde foi o dinheiro vendido';
   $('splitSub').textContent=t.b?`Tudo o que foi vendido de ${fdate(since())} a ${fdate(D.meta.fim)}, dividido entre você, taxas da plataforma, coprodutores e afiliados.`:'';
   const parts=CAT.map(([k,l,col])=>({l,col,v:t[k],p:t.b?t[k]/t.b:0}));
@@ -370,19 +374,21 @@ function kpis(t){
    box('Coprodutores',money(t.c,c),pct(t.c/t.b)+' do bruto'+(t.own?` · ${money(t.own,c)} para suas empresas`:''),'--co')+
    box('Afiliados',money(t.a,c),pct(t.a/t.b)+' do bruto','--af');
 }
+function anos(){const el=$('anos');const mm=D.meta.fim.slice(5,7);const all=D.vendas.filter(x=>x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&(st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)));const y={};all.forEach(x=>{if(x.d.slice(5,7)===mm){const k=x.d.slice(0,4);y[k]=(y[k]||0)+x.v}});const ks=Object.keys(y).sort().reverse();
+  if(ks.length<2||!PER.some(p=>p[0]==='24m')){el.hidden=true;return}el.hidden=false;const NM=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'][+mm-1];el.innerHTML='<b>Mês de '+NM+' em cada ano</b>, o que ficou com você: '+ks.map(k=>esc(k)+(k===D.meta.fim.slice(0,4)?' (até agora)':'')+' '+esc(mbig(y[k],st.cur))).join(' · ')}
 function chart(arr){
   const s=$('fig');const m={};arr.forEach(x=>{const k=x.d.slice(0,7);(m[k]=m[k]||{b:0,v:0});m[k].b+=x.b;m[k].v+=x.v});
   const keys=[];const a=new Date(since()+'T12:00:00');a.setDate(1);const e=new Date(D.meta.fim+'T12:00:00');
   while(a<=e){keys.push(a.toISOString().slice(0,7));a.setMonth(a.getMonth()+1)}
   const draw=()=>{const W=s.clientWidth,H=s.clientHeight;const L=16,R=16,T=26,B=28;
     const mx=Math.max(1,...keys.map(k=>(m[k]||{}).b||0));const cw=(W-L-R)/keys.length;const bw=Math.min(56,cw*.7);
-    let g='';const y=v=>T+(H-T-B)*(1-v/mx);
+    let g='',lab=0;const stp=cw>=34?1:Math.ceil(50/cw);const y=v=>T+(H-T-B)*(1-v/mx);
     g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
     keys.forEach((k,i)=>{const o=m[k]||{b:0,v:0};const x=L+cw*i+(cw-bw)/2;
       g+=`<rect x="${x}" y="${y(o.b)}" width="${bw}" height="${H-B-y(o.b)}" rx="6" fill="var(--rest)"/>`;
       g+=`<rect x="${x}" y="${y(o.v)}" width="${bw}" height="${H-B-y(o.v)}" rx="6" fill="var(--you)"/>`;
-      if(o.b&&(cw>=58||o.b===mx))g+=`<text x="${x+bw/2}" y="${y(o.b)-8}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${esc(mshort(o.v))}</text>`;
-      if(cw>=34||(keys.length-1-i)%2===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${MES[+k.slice(5)-1]}${k.slice(5)==='01'||i===0?' '+k.slice(2,4):''}</text>`});
+      if(o.b&&(cw>=58||(o.b===mx&&!(lab++))))g+=`<text x="${x+bw/2}" y="${y(o.b)-8}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${esc(mshort(o.v))}</text>`;
+      if((keys.length-1-i)%stp===0)g+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle">${MES[+k.slice(5)-1]}${stp>1||k.slice(5)==='01'||i===0?' '+k.slice(2,4):''}</text>`});
     s.innerHTML=`<svg role="img" aria-label="Faturamento e valor recebido por mês">${g}</svg>`};
   draw();if(!window.__ro){window.__ro=new ResizeObserver(()=>window.__redraw&&window.__redraw());window.__ro.observe(s)}window.__redraw=draw;
 }
@@ -405,7 +411,7 @@ function render(){
   const pn=st.p==='all'?'todos os produtos':pname(st.p);
   $('scope').innerHTML=`Mostrando <b>${esc(pn)}</b>${st.co?` com o coprodutor <b>${esc(st.co)}</b>`:''} · ${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length.toLocaleString('pt-BR')} vendas em ${c==='BRL'?'reais':c==='USD'?'dólar':esc(c)}${st.p!=='all'||st.co?' · <a href="#" id="clr">ver tudo</a>':''}`;
   const clr=$('clr');if(clr)clr.onclick=e=>{e.preventDefault();st.p='all';st.co='';$('fProd').value='all';$('fCo').value='';render()};
-  hero(t);kpis(t);chart(arr);
+  hero(t);kpis(t);chart(arr);anos();
   if(st.co){let g=0,ps={};arr.forEach(x=>x.cp.forEach(z=>{if(z[0]===st.co){g+=z[1];ps[x.p]=1}}));
     $('kpis').insertAdjacentHTML('afterbegin',`<div class="k big"><span>${esc(st.co)} ganhou</span><strong>${money(g,c)}</strong><small>em ${arr.length.toLocaleString('pt-BR')} vendas de ${Object.keys(ps).length} produto(s) no período. Os números da página são dessas vendas.</small></div>`)}
   const bp={};arr.forEach(x=>{const o=bp[x.p]=bp[x.p]||{_p:x.p,nome:pname(x.p),n:0,b:0,v:0,h:0,c:0,a:0};o.n++;o.b+=x.b;o.v+=x.v;o.h+=x.h;o.c+=x.c;o.a+=x.a});
