@@ -3,3 +3,5 @@ servidor/config.php
 /teste/tmp/
 .DS_Store
 servidor/chave.key
+servidor/erros.log
+servidor/diagnostico.txt

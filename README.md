@@ -18,7 +18,7 @@ Tudo roda na hospedagem Hostinger (PHP + MySQL), sem servidor extra.
 | `ferramentas/` | não vai | `montar_app.py` gera `public_html/app/index.html` a partir da demonstração |
 
 - **Login** por código de 6 números enviado por e-mail (sem senha). Na etapa 1 só entra quem está em `usuarios_iniciais` no `config.php`.
-- **Hotmart**: a pessoa cola Client ID, Client Secret e Basic (Ferramentas, Credenciais Hotmart). Ficam criptografados (libsodium) e nunca voltam para a tela.
+- **Hotmart**: a pessoa cola Client ID, Client Secret e Basic (Ferramentas, Credenciais Hotmart). Ficam criptografados (AES-256-GCM, OpenSSL) e nunca voltam para a tela.
 - **Robô** (`servidor/sincronizar.php`): o cron da Hostinger roda a cada 10 minutos. Na primeira vez busca ~13 meses; depois, os últimos 45 dias a cada hora, ou na hora quando chega aviso de venda nova (`app/webhook.php`). Vendas que somem da Hotmart (reembolso, chargeback) saem do painel.
 - **Regra do dinheiro**: você = comissões com o seu ucode; coprodutores = comissões de produtor/coprodutor de outras pessoas; afiliados = comissões de afiliado; Hotmart = bruto menos todas as comissões. Comissão paga em outra moeda é convertida pela taxa que a Hotmart informa.
 
@@ -36,4 +36,4 @@ As tabelas são criadas sozinhas no primeiro acesso.
 NODE_PATH=$(npm root -g) ./teste/rodar.sh
 ```
 
-Precisa de PHP 8 (pdo_sqlite, curl, sodium), Node e Playwright com Chromium.
+O servidor da Hostinger roda PHP 7.4: o código precisa funcionar nele. Para testar aqui: PHP 7.4+ (pdo_sqlite, curl, openssl), Node e Playwright com Chromium.

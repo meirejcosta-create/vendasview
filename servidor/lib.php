@@ -111,13 +111,13 @@ function chave(): string
         // Sem chave no config: usa (ou cria na primeira vez) o arquivo chave.key ao lado deste código.
         $arq = cfg('arquivo_chave') ?: __DIR__ . '/chave.key';
         if (!is_file($arq)) {
-            file_put_contents($arq, base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)), LOCK_EX);
+            file_put_contents($arq, base64_encode(random_bytes(32)), LOCK_EX);
             @chmod($arq, 0600);
         }
         $txt = trim((string)file_get_contents($arq));
     }
     $k = base64_decode($txt, true);
-    if ($k === false || strlen($k) !== SODIUM_CRYPTO_SECRETBOX_KEYBYTES) {
+    if ($k === false || strlen($k) !== 32) {
         throw new RuntimeException('chave inválida no config.php');
     }
     return $k;
@@ -125,15 +125,24 @@ function chave(): string
 
 function cifrar(array $dados): string
 {
-    $n = random_bytes(SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    return $n . sodium_crypto_secretbox(json_encode($dados), $n, chave());
+    // AES-256-GCM (OpenSSL), funciona no PHP 7.4 da hospedagem. Formato: "v1" + iv(12) + tag(16) + texto
+    $iv = random_bytes(12);
+    $tag = '';
+    $c = openssl_encrypt((string)json_encode($dados), 'aes-256-gcm', chave(), OPENSSL_RAW_DATA, $iv, $tag);
+    if ($c === false) {
+        throw new RuntimeException('não foi possível criptografar');
+    }
+    return 'v1' . $iv . $tag . $c;
 }
 
 function decifrar(string $blob): array
 {
-    $n = substr($blob, 0, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    $c = substr($blob, SODIUM_CRYPTO_SECRETBOX_NONCEBYTES);
-    $p = sodium_crypto_secretbox_open($c, $n, chave());
+    if (substr($blob, 0, 2) !== 'v1') {
+        throw new RuntimeException('formato de credencial desconhecido');
+    }
+    $iv = substr($blob, 2, 12);
+    $tag = substr($blob, 14, 16);
+    $p = openssl_decrypt(substr($blob, 30), 'aes-256-gcm', chave(), OPENSSL_RAW_DATA, $iv, $tag);
     if ($p === false) {
         throw new RuntimeException('não foi possível abrir a credencial');
     }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 $lib = getenv('VV_LIB') ?: dirname(__DIR__, 2) . '/vendasview-app/lib.php';
 require $lib;
+ini_set('log_errors', '1');
+ini_set('error_log', dirname($lib) . '/erros.log');
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -101,6 +103,6 @@ try {
 } catch (DomainException $e) {
     responder(400, ['erro' => $e->getMessage()]);
 } catch (Throwable $e) {
-    error_log('VendasView: ' . $e->getMessage());
+    error_log('VendasView: ' . get_class($e) . ': ' . $e->getMessage() . ' em ' . basename($e->getFile()) . ':' . $e->getLine());
     responder(500, ['erro' => 'Algo deu errado do nosso lado. Tente de novo em instantes.']);
 }
