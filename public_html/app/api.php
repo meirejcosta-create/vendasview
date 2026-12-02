@@ -82,14 +82,18 @@ try {
                 'sincronizando' => (bool)$c['precisa_sync'] || !$c['inicial_ok'],
                 'webhook' => rtrim((string)cfg('url_app'), '/') . '/webhook.php?id=' . $c['webhook_id'],
             ], conexoes_do_usuario((int)$u['id']));
-            responder(200, ['email' => $u['email'], 'nome' => $u['nome'], 'conexoes' => $cons]);
+            responder(200, ['email' => $u['email'], 'nome' => $u['nome'], 'conexoes' => $cons, 'eduzz' => eduzz_disponivel()]);
 
         case 'POST conectar':
             if (!limite('conectar:' . $u['id'], 10, 3600)) {
                 responder(429, ['erro' => 'Muitas tentativas. Espere um pouco.']);
             }
             $c = corpo();
-            salvar_conexao_hotmart((int)$u['id'], (string)($c['client_id'] ?? ''), (string)($c['client_secret'] ?? ''), (string)($c['basic'] ?? ''));
+            if (($c['plataforma'] ?? 'hotmart') === 'kiwify') {
+                salvar_conexao_kiwify((int)$u['id'], (string)($c['client_id'] ?? ''), (string)($c['client_secret'] ?? ''), (string)($c['account_id'] ?? ''));
+            } else {
+                salvar_conexao_hotmart((int)$u['id'], (string)($c['client_id'] ?? ''), (string)($c['client_secret'] ?? ''), (string)($c['basic'] ?? ''));
+            }
             responder(200, ['ok' => true]);
 
         case 'POST atualizar':
