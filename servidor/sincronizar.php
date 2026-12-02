@@ -16,3 +16,11 @@ set_time_limit(0);
 foreach (rodar_sincronizacoes() as $linha) {
     echo date('Y-m-d H:i:s'), ' ', $linha, "\n";
 }
+// Sequência de e-mails de quem deixou o e-mail na calculadora do site.
+try {
+    foreach (sequencia_rodar() as $linha) {
+        echo date('Y-m-d H:i:s'), ' ', $linha, "\n";
+    }
+} catch (Throwable $e) {
+    echo date('Y-m-d H:i:s'), ' sequencia: erro ', $e->getMessage(), "\n";
+}

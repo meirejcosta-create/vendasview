@@ -46,3 +46,13 @@ NODE_PATH=$(npm root -g) ./teste/rodar.sh
 ```
 
 O servidor da Hostinger roda PHP 7.4: o código precisa funcionar nele. Para testar aqui: PHP 7.4+ (pdo_sqlite, curl, openssl), Node e Playwright com Chromium.
+
+## Sequência de e-mails da calculadora
+
+Quem deixa o e-mail na calculadora do site (`lista.php` grava em `lista-espera/calculadora.csv`) recebe o e-mail 0 na hora e, depois, os e-mails 1 a 5 nos dias 1, 3, 5, 7 e 10. Os textos estão no copy-base, seção 6.
+
+- **Quem envia:** o mesmo cron de 10 minutos (`sincronizar.php` chama `sequencia_rodar()`). O remetente é "Óli, do VendasView" <contato@vendasview.com>, configurável em `email_sequencia`.
+- **Um e-mail por vez:** nunca saem dois para a mesma pessoa no mesmo dia. Cada e-mail é marcado como enviado antes de sair, então ninguém recebe o mesmo duas vezes.
+- **Quem sai da sequência:** quem é cliente ou aparece numa compra da Hotmart sai sozinho. Quem chegou há mais de 12 dias não entra.
+- **Descadastro:** todo e-mail tem o link `app/sair.php`, assinado com uma chave guardada no banco, que tira a pessoa na hora. O link também funciona pelo botão "cancelar inscrição" do Gmail.
+- **Teste:** `php teste/sequencia.php`.

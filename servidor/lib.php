@@ -2,7 +2,7 @@
 // VendasView: biblioteca do servidor (fica FORA do public_html).
 declare(strict_types=1);
 
-const VV_VERSAO_BANCO = 3;
+const VV_VERSAO_BANCO = 4;
 
 function cfg(?string $k = null)
 {
@@ -97,6 +97,14 @@ function migrar(PDO $pdo): void
             id $id, evento_id VARCHAR(80) NOT NULL UNIQUE, evento VARCHAR(40) NOT NULL, email VARCHAR(190) NOT NULL,
             transacao VARCHAR(64) NOT NULL DEFAULT '', plano VARCHAR(20) NOT NULL DEFAULT '', criado INT NOT NULL)$fim");
         gravar_meta($pdo, 'versao', '3');
+    }
+    if ($v < 4) {
+        // Sequência de e-mails de quem deixou o e-mail na calculadora do site.
+        $fim = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS sequencia (
+            email VARCHAR(190) PRIMARY KEY, inicio INT NOT NULL, passo INT NOT NULL DEFAULT 0,
+            ultimo_envio INT NULL, saiu VARCHAR(20) NULL, saiu_em INT NULL)$fim");
+        gravar_meta($pdo, 'versao', '4');
     }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
@@ -227,26 +235,39 @@ function pedir_codigo(string $email, string $ip): void
     );
 }
 
-function enviar_email(string $para, string $assunto, string $texto): void
+/**
+ * $op (opcional): 'nome' = nome do remetente, 'de' = endereço do remetente (envio pelo mail()),
+ * 'cabecalhos' = linhas extras (ex.: List-Unsubscribe).
+ */
+function enviar_email(string $para, string $assunto, string $texto, array $op = []): void
 {
     if ($arq = cfg('emails_em_arquivo')) { // usado só nos testes
-        file_put_contents($arq, json_encode(['para' => $para, 'assunto' => $assunto, 'texto' => $texto]) . "\n", FILE_APPEND);
+        file_put_contents($arq, json_encode(['para' => $para, 'assunto' => $assunto, 'texto' => $texto, 'op' => $op], JSON_UNESCAPED_UNICODE) . "\n", FILE_APPEND);
         return;
     }
     if ($tok = cfg('mail_api_token')) { // Hostinger Mail API (entrega confiável, com SPF/DKIM do domínio)
         $base = cfg('mail_api_base') ?: 'https://api.mail.hostinger.com';
         [$code] = http_json('POST', $base . '/api/v1/mailboxes/' . rawurlencode((string)cfg('mail_api_caixa')) . '/send', [
             'Authorization: Bearer ' . $tok, 'Content-Type: application/json',
-        ], json_encode(['to' => [$para], 'displayName' => 'VendasView', 'subject' => $assunto, 'text' => $texto], JSON_UNESCAPED_UNICODE));
+        ], json_encode(['to' => [$para], 'displayName' => (string)($op['nome'] ?? 'VendasView'), 'subject' => $assunto, 'text' => $texto], JSON_UNESCAPED_UNICODE));
         if ($code !== 204 && $code !== 200 && $code !== 202) {
             throw new RuntimeException('Mail API respondeu ' . $code);
         }
         return;
     }
     $de = (string)cfg('email_de');
-    $cab = "From: $de\r\nContent-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";
+    $extra = '';
+    if (!empty($op['de'])) {
+        $end = (string)$op['de'];
+        $de = (!empty($op['nome']) ? '=?UTF-8?B?' . base64_encode((string)$op['nome']) . '?= ' : '') . "<$end>";
+        $extra = "-f$end";
+    }
+    $cab = "From: $de\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: 8bit\r\nMIME-Version: 1.0";
+    foreach ((array)($op['cabecalhos'] ?? []) as $l) {
+        $cab .= "\r\n" . preg_replace('/[\r\n]+/', ' ', (string)$l);
+    }
     $assunto = '=?UTF-8?B?' . base64_encode($assunto) . '?=';
-    if (!mail($para, $assunto, $texto, $cab)) {
+    if (!($extra !== '' ? mail($para, $assunto, $texto, $cab, $extra) : mail($para, $assunto, $texto, $cab))) {
         throw new RuntimeException('Não consegui enviar o e-mail agora.');
     }
 }
@@ -1285,4 +1306,208 @@ function segredo_compras(): string
 function url_compras(): string
 {
     return rtrim((string)cfg('url_app'), '/') . '/compra.php?k=' . segredo_compras();
+}
+
+/* ---------- Sequência de e-mails da calculadora (textos: copy-base, seção 6) ---------- */
+
+const VV_SEQ_DIAS = [1, 3, 5, 7, 10]; // e-mails 1 a 5, em dias depois do cadastro
+
+function arquivo_calculadora(): string
+{
+    return (string)(cfg('arquivo_calculadora') ?: dirname(__DIR__) . '/lista-espera/calculadora.csv');
+}
+
+function segredo_sequencia(): string
+{
+    $v = db()->query("SELECT valor FROM vv_meta WHERE chave='segredo_sequencia'")->fetchColumn();
+    if (!$v) {
+        $v = bin2hex(random_bytes(20));
+        gravar_meta(db(), 'segredo_sequencia', $v);
+    }
+    return (string)$v;
+}
+
+function token_descadastro(string $email): string
+{
+    return substr(hash_hmac('sha256', strtolower(trim($email)), segredo_sequencia()), 0, 32);
+}
+
+function url_descadastro(string $email): string
+{
+    $email = strtolower(trim($email));
+    return rtrim((string)cfg('url_app'), '/') . '/sair.php?e=' . rawurlencode($email) . '&t=' . token_descadastro($email);
+}
+
+/** Tira o e-mail da sequência na hora. Devolve false se o link não confere. */
+function descadastrar(string $email, string $token): bool
+{
+    $email = strtolower(trim($email));
+    if ($email === '' || !hash_equals(token_descadastro($email), $token)) {
+        return false;
+    }
+    $s = db()->prepare('SELECT email FROM sequencia WHERE email=?');
+    $s->execute([$email]);
+    if ($s->fetchColumn()) {
+        db()->prepare("UPDATE sequencia SET saiu='descadastro', saiu_em=? WHERE email=?")->execute([time(), $email]);
+    } else {
+        db()->prepare("INSERT INTO sequencia (email, inicio, passo, saiu, saiu_em) VALUES (?,?,5,'descadastro',?)")
+            ->execute([$email, time(), time()]);
+    }
+    return true;
+}
+
+/** Lê as linhas novas do calculadora.csv (o lista.php do site grava lá) e põe na sequência. */
+function sequencia_importar(?int $agora = null): int
+{
+    $agora = $agora ?? time();
+    $arq = arquivo_calculadora();
+    if (!is_file($arq)) {
+        return 0;
+    }
+    $pos = (int)(db()->query("SELECT valor FROM vv_meta WHERE chave='seq_csv_pos'")->fetchColumn() ?: 0);
+    $tam = filesize($arq);
+    if ($pos > $tam) {
+        $pos = 0; // arquivo foi trocado
+    }
+    $fp = fopen($arq, 'r');
+    if (!$fp) {
+        return 0;
+    }
+    fseek($fp, $pos);
+    $n = 0;
+    $ins = db()->prepare('INSERT INTO sequencia (email, inicio, passo, saiu, saiu_em) VALUES (?,?,0,?,?)');
+    $ja = db()->prepare('SELECT 1 FROM sequencia WHERE email=?');
+    while (($l = fgetcsv($fp, 0, ';')) !== false) {
+        $pos = ftell($fp);
+        if (count($l) < 3) {
+            continue;
+        }
+        $data = preg_replace('/^\xEF\xBB\xBF/', '', (string)$l[0]);
+        $email = strtolower(ltrim(trim((string)$l[2]), "'"));
+        $quando = strtotime($data);
+        if (!$quando || !filter_var($email, FILTER_VALIDATE_EMAIL) || (($l[5] ?? '') !== 'calculadora')) {
+            continue; // cabeçalho ou linha da lista de espera
+        }
+        $ja->execute([$email]);
+        if ($ja->fetchColumn()) {
+            continue; // não recomeça para quem já está (ou já saiu)
+        }
+        $velho = $quando < $agora - 12 * 86400; // chegou tarde demais para a série
+        $ins->execute([$email, $quando, $velho ? 'antigo' : null, $velho ? $agora : null]);
+        $n++;
+    }
+    fclose($fp);
+    gravar_meta(db(), 'seq_csv_pos', (string)$pos);
+    return $n;
+}
+
+/** Já é cliente (ou comprou)? Então sai da sequência. */
+function e_cliente(string $email): bool
+{
+    $s = db()->prepare('SELECT 1 FROM usuarios WHERE email=? UNION SELECT 1 FROM compras WHERE email=?');
+    $s->execute([$email, $email]);
+    return (bool)$s->fetchColumn();
+}
+
+/** Texto do e-mail $n (1 a 5) da sequência: [assunto, corpo]. */
+function sequencia_email(int $n, string $email): array
+{
+    $site = 'https://vendasview.com';
+    $u = function (string $caminho, string $ancora = '') use ($site, $n) {
+        return $site . $caminho . '?utm_source=email&utm_medium=sequencia&utm_campaign=vv_calc&utm_content=e' . $n . $ancora;
+    };
+    $vagas = fundadores_vendidos() < VV_VAGAS_FUNDADOR;
+    switch ($n) {
+        case 1:
+            $a = 'Seu número de ontem era uma média';
+            $t = "Oi! Ontem você calculou seu líquido e a calculadora mostrou um número. Ele está perto, mas não é exato.\n\n"
+               . "Ela usa médias: uma comissão de afiliado, uma parte de coprodução. Só que cada venda sua tem um afiliado diferente, um cupom diferente, às vezes uma moeda diferente. Somando centenas de vendas, a diferença cresce.\n\n"
+               . "No VendasView, eu anoto venda por venda, com os dados da própria plataforma. Sem média e sem planilha.\n\n"
+               . "Ver como funciona: " . $u('/') . "\n\nÓli";
+            break;
+        case 2:
+            $a = 'Seu sócio pediu o extrato do mês';
+            $t = "Pergunta rápida: se o seu sócio, ou o seu contador, pedisse agora quanto foi para cada coprodutor no último trimestre, quanto tempo você levaria para responder?\n\n"
+               . "No VendasView, essa resposta é o extrato dos sócios: uma coluna por coprodutor, venda a venda. Você escolhe o período, confere e copia a tabela para mandar.\n\n"
+               . "Vale também se você é o coprodutor: dá para ver quanto recebeu de cada parceria.\n\n"
+               . "Ver o painel: " . $u('/demo/') . "\n\nÓli";
+            break;
+        case 3:
+            $a = '"Não quero dar acesso à minha conta"';
+            $t = "Faz todo sentido ter esse cuidado. Então vai o que acontece de verdade:\n\n"
+               . "- A conexão é só de leitura, pela API oficial da Hotmart e da Kiwify.\n"
+               . "- Eu vejo suas vendas. Não altero produto, oferta, preço nem pagamento.\n"
+               . "- Você pode apagar a conexão quando quiser.\n\n"
+               . "Quer ver antes de conectar? O painel com dados de exemplo está na página, sem cadastro. E, se assinar, são 7 dias de garantia: se não valer, você pede tudo de volta.\n\n"
+               . "Ver o painel de exemplo: " . $u('/demo/') . "\n\nÓli\n\n"
+               . "O VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.";
+            break;
+        case 4:
+            $a = 'O produto que mais vende x o que mais deixa';
+            $t = "Um exemplo (valores de exemplo): o Curso A vendeu R$ 12 mil, mas quase tudo veio de afiliado e tem coprodução. Ficaram R$ 4 mil. A Mentoria B vendeu R$ 8 mil e é só sua. Ficaram R$ 7 mil.\n\n"
+               . "Olhando o faturamento, o Curso A ganha. Olhando o líquido, a Mentoria B ganha.\n\n"
+               . "Não estou dizendo qual produto você deve priorizar. Estou dizendo que, com o líquido por produto na tela, a decisão fica com você e com o número certo.\n\n"
+               . ($vagas
+                   ? "Para começar: Fundador, R$ 297 por ano e renovando sempre a R$ 297 enquanto você assinar (o anual normal é R$ 397; só 100 vagas), ou Essencial, R$ 47/mês. Os dois com 12 meses de histórico.\n\n"
+                   : "Para começar: Essencial, R$ 47/mês, com 12 meses de histórico.\n\n")
+               . "Escolher meu plano: " . $u('/', '#planos') . "\n\nÓli";
+            break;
+        default:
+            $a = $vagas ? 'R$ 297 por ano, para sempre (ainda tem vaga)' : 'Último e-mail desta série';
+            $t = "Este é o último e-mail sobre o assunto. Prometo.\n\n"
+               . "Se você ainda não sabe quanto ficou com você no mês passado, o VendasView mostra isso no primeiro acesso, com os números da sua conta.\n\n"
+               . ($vagas
+                   ? "As 100 vagas de Fundador ainda não acabaram. Fundador paga R$ 297 por ano e renova sempre a R$ 297, enquanto continuar assinando. O anual normal é R$ 397, então são R$ 100 a menos todo ano. Quando as vagas acabarem, esse preço não volta.\n\n"
+                   : "O Essencial sai por R$ 47/mês. Se você já sabe que vai usar o ano todo, o anual sai mais em conta que 12 mensalidades.\n\n")
+               . "E são 7 dias de garantia. Assina, conecta, olha, decide.\n\n"
+               . "Ver meu líquido real: " . $u('/', '#planos') . "\n\n"
+               . "Bruto é o que você vende. Líquido é o que fica.\nÓli no líquido.";
+    }
+    $t .= "\n\n--\nNão quer mais receber estes e-mails? Saia com um clique: " . url_descadastro($email);
+    return [$a, $t];
+}
+
+/** Roda pelo cron: importa quem entrou e manda o próximo e-mail de quem está na vez (um por envio). */
+function sequencia_rodar(?int $agora = null): array
+{
+    $agora = $agora ?? time();
+    $res = [];
+    $novos = sequencia_importar($agora);
+    if ($novos) {
+        $res[] = "sequencia: $novos novo(s)";
+    }
+    $de = (string)(cfg('email_sequencia') ?: 'contato@vendasview.com');
+    $s = db()->prepare('SELECT * FROM sequencia WHERE saiu IS NULL AND passo < ? ORDER BY inicio LIMIT 300');
+    $s->execute([count(VV_SEQ_DIAS)]);
+    foreach ($s->fetchAll() as $r) {
+        $email = (string)$r['email'];
+        $k = (int)$r['passo'];
+        if (e_cliente($email)) {
+            db()->prepare("UPDATE sequencia SET saiu='comprou', saiu_em=? WHERE email=?")->execute([$agora, $email]);
+            continue;
+        }
+        if ($agora < (int)$r['inicio'] + VV_SEQ_DIAS[$k] * 86400) {
+            continue;
+        }
+        if ($r['ultimo_envio'] !== null && $agora - (int)$r['ultimo_envio'] < 20 * 3600) {
+            continue; // nunca dois no mesmo dia, mesmo se o cron atrasou
+        }
+        // Marca antes de mandar: se algo falhar no meio, ninguém recebe o mesmo e-mail duas vezes.
+        $up = db()->prepare('UPDATE sequencia SET passo=?, ultimo_envio=? WHERE email=? AND passo=?');
+        $up->execute([$k + 1, $agora, $email, $k]);
+        if ($up->rowCount() !== 1) {
+            continue;
+        }
+        [$assunto, $texto] = sequencia_email($k + 1, $email);
+        $sair = url_descadastro($email);
+        try {
+            enviar_email($email, $assunto, $texto, ['nome' => 'Óli, do VendasView', 'de' => $de, 'cabecalhos' => [
+                "Reply-To: $de", "List-Unsubscribe: <$sair>, <mailto:$de?subject=SAIR>", 'List-Unsubscribe-Post: List-Unsubscribe=One-Click',
+            ]]);
+            $res[] = 'sequencia: e-mail ' . ($k + 1) . ' enviado';
+        } catch (Throwable $e) {
+            $res[] = 'sequencia: falhou o e-mail ' . ($k + 1) . ': ' . $e->getMessage();
+        }
+    }
+    return $res;
 }
