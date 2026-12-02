@@ -12,7 +12,8 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   const erros = []; p.on('pageerror', e => erros.push(e.message));
   await p.goto(URL);
   await p.waitForSelector('#fEmail:not([hidden])');
-  ok(true, 'pede e-mail quando não está logada');
+  ok(await p.evaluate(() => getComputedStyle(document.getElementById('gate')).position === 'fixed'), 'pede e-mail quando não está logada (tela com o visual certo)');
+  await p.screenshot({ path: tmp + '/tela-email.png' });
   // e-mail sem acesso não recebe código
   await p.fill('#iEmail', 'estranho@exemplo.com'); await p.click('#fEmail .go');
   await p.waitForSelector('#fCodigo:not([hidden])');
@@ -29,6 +30,7 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   await p.fill('#iCodigo', cod); await p.click('#fCodigo .go');
   await p.waitForSelector('#fConectar:not([hidden])');
   ok(true, 'depois de entrar pede para ligar a Hotmart');
+  await p.screenshot({ path: tmp + '/tela-hotmart.png', fullPage: true });
   await p.fill('#iCid', 'cid-certo'); await p.fill('#iCsec', 'errado'); await p.fill('#iBasic', 'YmFzaWMtY2VydG8=');
   await p.click('#fConectar .go');
   await p.waitForFunction(() => document.getElementById('eConectar').textContent.length > 5);

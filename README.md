@@ -15,6 +15,7 @@ Tudo roda na hospedagem Hostinger (PHP + MySQL), sem servidor extra.
 | `public_html/` | `domains/vendasview.com/public_html/` | Site público, demonstração e o app (`app/`) |
 | `servidor/` | `domains/vendasview.com/vendasview-app/` | Código que não pode ficar público: banco, login, Hotmart, robô de sincronização |
 | `teste/` | não vai | Teste de ponta a ponta com uma Hotmart de mentira |
+| `ferramentas/` | não vai | `montar_app.py` gera `public_html/app/index.html` a partir da demonstração |
 
 - **Login** por código de 6 números enviado por e-mail (sem senha). Na etapa 1 só entra quem está em `usuarios_iniciais` no `config.php`.
 - **Hotmart**: a pessoa cola Client ID, Client Secret e Basic (Ferramentas, Credenciais Hotmart). Ficam criptografados (libsodium) e nunca voltam para a tela.
