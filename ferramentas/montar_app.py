@@ -11,6 +11,16 @@ a=src.index('<script>function gerarDemo()'); b=src.index('</script>',a)+len('</s
 src=src[:a]+src[b:]
 # 3. CSS das telas de entrada
 css=r'''
+.gate .passos{list-style:none;padding:0;margin:4px 0 8px;counter-reset:p}
+.gate .passos li{counter-increment:p;margin:0 0 16px;font-size:15.5px}
+.gate .passos li>p{margin:0 0 8px;color:var(--ink)}
+.gate .passos li>p::before{content:counter(p);display:inline-flex;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#fff;font-weight:800;font-size:14px;align-items:center;justify-content:center;margin-right:8px}
+.gate .passos svg text{stroke:none;paint-order:normal;font-family:system-ui,sans-serif}
+.gate .passos svg{display:block;width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff}
+.abrir{display:block;text-align:center;font-weight:800;padding:11px;border-radius:12px;border:1.5px solid var(--gold);color:var(--goldtx)!important;text-decoration:none;margin:6px 0 2px}
+.gate textarea{font:inherit;font-size:15px;width:100%;min-height:86px;padding:12px 14px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);resize:vertical}
+.gate textarea:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+
 .gate{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;display:flex;align-items:flex-start;justify-content:center;padding:max(6vh,24px) 16px 40px}
 .gate .box{width:100%;max-width:460px;background:var(--panel);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);border-radius:22px;padding:26px 24px 22px}
 .gate .brand{margin-bottom:18px}
@@ -67,18 +77,11 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
   </form>
   <form id="fConectar" hidden>
     <h1 id="hConectar">Ligar sua plataforma de vendas</h1>
-    <p>O VendasView só <b>lê</b> suas vendas. Ele não muda nada na sua conta. Você faz isso uma vez só para cada plataforma.</p>
+    <p>O VendasView só <b>lê</b> suas vendas. Não muda nada na sua conta e não mexe no seu dinheiro.</p>
     <p class="ligada" id="pLigadas" hidden></p>
     <div class="tabs" role="group" aria-label="Plataforma"><button type="button" data-plat="hotmart" aria-pressed="true">Hotmart</button><button type="button" data-plat="kiwify" aria-pressed="false">Kiwify</button><button type="button" data-plat="eduzz" aria-pressed="false">Eduzz</button></div>
     <div id="gHotmart">
-    <ol>
-      <li>Abra a <a href="https://app.hotmart.com/tools/credentials" target="_blank" rel="noopener">página de Credenciais da Hotmart</a> (Ferramentas, Credenciais Hotmart).</li>
-      <li>Clique em <b>Criar credencial</b>, escolha <b>API Hotmart</b> e dê o nome VendasView.</li>
-      <li>Copie os três códigos que aparecem e cole aqui embaixo.</li>
-    </ol>
-    <label for="iCid">Client ID</label><input id="iCid" autocomplete="off" spellcheck="false">
-    <label for="iCsec">Client Secret</label><input id="iCsec" autocomplete="off" spellcheck="false">
-    <label for="iBasic">Basic</label><input id="iBasic" autocomplete="off" spellcheck="false">
+    __HOTMART__
     </div>
     <div id="gKiwify" hidden>
     <ol>
@@ -119,9 +122,9 @@ const ocupado=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 let emailAtual='',espera=null;
 const NOME={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};
 let conexoes=[],plat='hotmart',eduzzOk=false;
-const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('gEduzz').hidden=k!=='eduzz';$('bLigar').hidden=$('hCodigos').hidden=k==='eduzz';$('bLigar').textContent='Ligar '+NOME[k];
+const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('gEduzz').hidden=k!=='eduzz';$('bLigar').hidden=$('hCodigos').hidden=k==='eduzz';$('bLigar').textContent=k==='hotmart'?'Conectar minha Hotmart':'Ligar '+NOME[k];
   if(k==='eduzz'){$('aEduzz').style.display=eduzzOk?'block':'none';$('hEduzz').textContent=eduzzOk?'Depois de autorizar, a Eduzz traz você de volta para cá.':'A conexão com a Eduzz está quase pronta. Em breve este botão aparece aqui.'}$('eConectar').textContent='';
-  const ja=conexoes.find(c=>c.plataforma===k);$('hConectar').textContent=ja?`Trocar a chave da ${NOME[k]}`:'Ligar sua plataforma de vendas'};
+  const ja=conexoes.find(c=>c.plataforma===k);$('hConectar').textContent=ja?`Trocar a chave da ${NOME[k]}`:(k==='hotmart'?'Conecte sua Hotmart em 3 passos':'Ligar sua plataforma de vendas')};
 const abrirConectar=()=>{const ligadas=conexoes.map(c=>NOME[c.plataforma]||c.plataforma);
   $('pLigadas').hidden=!ligadas.length;$('pLigadas').textContent=ligadas.length?(ligadas.length>1?'Já ligadas: ':'Já ligada: ')+ligadas.join(', ')+'.':'';
   $('bPainel').hidden=!conexoes.length;const tem=k=>conexoes.some(c=>c.plataforma===k);escolher(tem('hotmart')&&!tem('kiwify')?'kiwify':'hotmart');tela('fConectar')};
@@ -155,8 +158,8 @@ $('fCodigo').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,tr
   try{await api('entrar',{email:emailAtual,codigo:$('iCodigo').value});await iniciar()}catch(er){$('eCodigo').textContent=er.message}finally{ocupado(f,false)}};
 $('bVoltar').onclick=()=>tela('fEmail');
 $('fConectar').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eConectar').textContent='';
-  const dados=plat==='kiwify'?{plataforma:'kiwify',client_id:$('iKid').value,client_secret:$('iKsec').value,account_id:$('iKacc').value}:{plataforma:'hotmart',client_id:$('iCid').value,client_secret:$('iCsec').value,basic:$('iBasic').value};
-  try{await api('conectar',dados);['iCid','iCsec','iBasic','iKid','iKsec','iKacc'].forEach(x=>$(x).value='');toast(NOME[plat]+' ligada. Buscando as vendas…');await iniciar()}
+  const dados=plat==='kiwify'?{plataforma:'kiwify',client_id:$('iKid').value,client_secret:$('iKsec').value,account_id:$('iKacc').value}:{plataforma:'hotmart',basic:$('iBasic').value};
+  try{await api('conectar',dados);['iBasic','iKid','iKsec','iKacc'].forEach(x=>$(x).value='');toast(NOME[plat]+' ligada. Buscando as vendas…');await iniciar()}
   catch(er){$('eConectar').textContent=er.message}finally{ocupado(f,false)}};
 document.querySelectorAll('[data-plat]').forEach(b=>b.onclick=()=>escolher(b.dataset.plat));
 $('btnPlat').onclick=abrirConectar;$('bPainel').onclick=()=>tela(null);
@@ -185,6 +188,52 @@ troca=[
 for a,b in troca:
     assert a in src,a
     src=src.replace(a,b,1)
+
+
+# ---- Tela de ligar a Hotmart: textos do copy-base seção 20 (Content Creator + Offer & Lead Gen Strategist) e ilustrações ----
+TXT={
+ 'p1':'Abra a página de Credenciais da Hotmart e clique em <b>Criar credencial</b>.',
+ 'abrir':'Abrir Credenciais da Hotmart',
+ 'p2':'Marque <b>API Hotmart</b> e clique em <b>Criar credencial</b> de novo.',
+ 'p3':'Copie o código <b>Basic</b> e cole no campo abaixo. Só ele basta: o resto o VendasView entende sozinho.',
+ 'rotulo':'Código Basic da Hotmart',
+ 'placeholder':'Cole aqui o código Basic',
+ 'dica':'Fechou a janela antes de copiar? Tudo bem. A Hotmart mostra o código uma vez só: apague essa credencial e crie outra.',
+ 'ajuda':'Travou em algum passo? Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> que a gente te ajuda.',
+}
+G='#a8802a'
+def tela(conteudo):
+    return ('<svg viewBox="0 0 320 170" role="img" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">'
+            '<rect x="0" y="0" width="320" height="22" fill="#f3efe6"/><circle cx="12" cy="11" r="3.5" fill="#d8cdb4"/><circle cx="24" cy="11" r="3.5" fill="#d8cdb4"/><circle cx="36" cy="11" r="3.5" fill="#d8cdb4"/>'
+            '<rect x="50" y="5" width="200" height="12" rx="6" fill="#fff"/><text x="58" y="14" style="font-size:8px;font-weight:500;fill:#8a8170">app.hotmart.com/tools/credentials</text>'
+            + conteudo + '</svg>')
+IL1=tela('<text x="16" y="52" style="font-size:17px;font-weight:700;fill:#2a2418">Credenciais Hotmart</text>'
+  '<rect x="16" y="64" width="150" height="7" rx="3" fill="#e9e3d6"/><rect x="16" y="77" width="120" height="7" rx="3" fill="#e9e3d6"/>'
+  f'<rect x="196" y="36" width="110" height="26" rx="6" fill="#2a2418"/><text x="251" y="53" style="font-size:10px;font-weight:700;fill:#fff" text-anchor="middle">+ Criar credencial</text>'
+  f'<rect x="191" y="31" width="120" height="36" rx="9" fill="none" stroke="{G}" stroke-width="3"/>'
+  '<rect x="16" y="104" width="180" height="40" rx="6" fill="#fbf1d5"/><rect x="24" y="114" width="150" height="6" rx="3" fill="#ecdcae"/><rect x="24" y="126" width="120" height="6" rx="3" fill="#ecdcae"/>')
+IL2=tela('<rect x="0" y="22" width="320" height="148" fill="#2a2418" opacity=".25"/>'
+  '<rect x="45" y="36" width="230" height="124" rx="10" fill="#fff"/><text x="60" y="58" style="font-size:11px;font-weight:700;fill:#2a2418">Criar credencial</text>'
+  '<text x="60" y="76" style="font-size:7.8px;font-weight:500;fill:#5a5243">Para qual integração você quer criar uma credencial?</text>'
+  f'<circle cx="66" cy="93" r="5" fill="none" stroke="{G}" stroke-width="2"/><circle cx="66" cy="93" r="2.5" fill="{G}"/><text x="77" y="96" style="font-size:9.5px;font-weight:700;fill:#2a2418">API Hotmart</text>'
+  f'<rect x="56" y="83" width="88" height="20" rx="6" fill="none" stroke="{G}" stroke-width="2.5"/>'
+  '<circle cx="66" cy="112" r="5" fill="none" stroke="#c9c0ad" stroke-width="1.5"/><text x="77" y="115" style="font-size:9.5px;font-weight:500;fill:#8a8170">Zapier</text>'
+  '<rect x="128" y="130" width="50" height="20" rx="5" fill="#f3efe6"/><text x="153" y="143" style="font-size:8.5px;font-weight:500;fill:#5a5243" text-anchor="middle">Cancelar</text>'
+  f'<rect x="184" y="130" width="80" height="20" rx="5" fill="#2a2418"/><text x="224" y="143" style="font-size:8.5px;font-weight:700;fill:#fff" text-anchor="middle">Criar credencial</text>'
+  f'<rect x="180" y="126" width="88" height="28" rx="8" fill="none" stroke="{G}" stroke-width="2.5"/>')
+def campo(y,nome,larg,dest=False):
+    c=f'<text x="30" y="{y}" style="font-size:8.5px;font-weight:700;fill:{"#2a2418" if dest else "#8a8170"}">{nome}</text>'
+    c+=f'<rect x="30" y="{y+5}" width="{larg}" height="16" rx="4" fill="#f6f3ec"/><rect x="36" y="{y+11}" width="{larg-40}" height="4" rx="2" fill="#d8cdb4"/>'
+    c+=f'<rect x="{30+larg+6}" y="{y+5}" width="16" height="16" rx="4" fill="{G if dest else "#e9e3d6"}"/><rect x="{30+larg+10}" y="{y+9}" width="7" height="8" rx="1.5" fill="none" stroke="#fff" stroke-width="1.3"/>'
+    if dest: c+=f'<rect x="24" y="{y-11}" width="{larg+34}" height="38" rx="8" fill="none" stroke="{G}" stroke-width="2.5"/>'
+    return c
+IL3=tela('<rect x="16" y="30" width="288" height="132" rx="10" fill="#fff" stroke="#e9e3d6"/>'
+  + campo(48,'Client ID',200) + campo(84,'Client Secret',200) + campo(122,'Basic',230,True))
+HOT=(f'<ol class="passos"><li><p>{TXT["p1"]}</p><a class="abrir" href="https://app.hotmart.com/tools/credentials" target="_blank" rel="noopener">{TXT["abrir"]} ↗</a>{IL1}</li>'
+     f'<li><p>{TXT["p2"]}</p>{IL2}</li><li><p>{TXT["p3"]}</p>{IL3}</li></ol>'
+     f'<label for="iBasic">{TXT["rotulo"]}</label><textarea id="iBasic" autocomplete="off" spellcheck="false" autocapitalize="off" placeholder="{TXT["placeholder"]}"></textarea>'
+     f'<p class="hint">{TXT["dica"]}</p><p class="hint">{TXT["ajuda"]}</p>')
+src=src.replace('__HOTMART__',HOT,1)
 
 # Períodos longos para os planos Plus e Premium, e o mesmo mês em outros anos
 troca2=[

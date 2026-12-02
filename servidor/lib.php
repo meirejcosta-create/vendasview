@@ -323,11 +323,36 @@ function conexoes_do_usuario(int $uid): array
     return $s->fetchAll();
 }
 
+/** Acha o código Basic no que a pessoa colou: só o código, "Basic xxx" ou o bloco inteiro da Hotmart. */
+function hotmart_basic_colado(string $txt): string
+{
+    $txt = trim($txt);
+    if (preg_match('/Basic\s+([A-Za-z0-9+\/=]{20,})/i', $txt, $m)) {
+        return $m[1];
+    }
+    if (preg_match_all('/[A-Za-z0-9+\/]{20,}={0,2}/', $txt, $m)) {
+        foreach ($m[0] as $cand) { // o Basic é o único que vira "id:secret" ao decodificar
+            $d = base64_decode($cand, true);
+            if ($d !== false && preg_match('/^[\x20-\x7e]+:[\x20-\x7e]+$/', $d)) {
+                return $cand;
+            }
+        }
+    }
+    return preg_replace('/\s+/', '', $txt);
+}
+
 function salvar_conexao_hotmart(int $uid, string $clientId, string $clientSecret, string $basic): void
 {
     $clientId = trim($clientId);
     $clientSecret = trim($clientSecret);
-    $basic = trim(preg_replace('/^Basic\s+/i', '', trim($basic)));
+    $basic = hotmart_basic_colado($basic);
+    // O Basic já carrega o Client ID e o Client Secret (base64 de "id:secret"). Basta colar só ele.
+    $par = base64_decode($basic, true);
+    if (($clientId === '' || $clientSecret === '') && $par !== false && substr_count($par, ':') >= 1) {
+        [$id, $sec] = explode(':', $par, 2);
+        $clientId = $clientId !== '' ? $clientId : trim($id);
+        $clientSecret = $clientSecret !== '' ? $clientSecret : trim($sec);
+    }
     if ($clientId === '' || $clientSecret === '' || $basic === '') {
         throw new DomainException('Preencha os três campos com as credenciais da Hotmart.');
     }

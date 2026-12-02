@@ -90,7 +90,7 @@ if (strpos($u['path'], '/kiwify/v1/') === 0) { // Kiwify de mentira (valores em 
 }
 if ($u['path'] === '/security/oauth/token') {
     $ok = ($q['client_id'] ?? '') === 'cid-certo' && ($q['client_secret'] ?? '') === 'sec-certo'
-        && ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Basic YmFzaWMtY2VydG8=';
+        && ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Basic Y2lkLWNlcnRvOnNlYy1jZXJ0bw==';
     http_response_code($ok ? 200 : 401);
     echo json_encode($ok ? ['access_token' => 'tok-1', 'expires_in' => 3600] : ['error' => 'invalid_client']);
     exit;

@@ -31,11 +31,11 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   await p.waitForSelector('#fConectar:not([hidden])');
   ok(await p.evaluate(() => !document.getElementById('gHotmart').hidden), 'depois de entrar pede para ligar a plataforma (Hotmart aberta)');
   await p.screenshot({ path: tmp + '/tela-hotmart.png', fullPage: true });
-  await p.fill('#iCid', 'cid-certo'); await p.fill('#iCsec', 'errado'); await p.fill('#iBasic', 'YmFzaWMtY2VydG8=');
+  await p.fill('#iBasic', 'Y2lkLWNlcnRvOmVycmFkbw==');
   await p.click('#bLigar');
   await p.waitForFunction(() => document.getElementById('eConectar').textContent.length > 5);
   ok(true, 'credencial errada é recusada');
-  await p.fill('#iCsec', 'sec-certo'); await p.fill('#iBasic', 'Basic YmFzaWMtY2VydG8=');
+  await p.fill('#iBasic', 'Client ID\ncid-certo\nClient Secret\nsec-certo\nBasic\nBasic Y2lkLWNlcnRvOnNlYy1jZXJ0bw==');
   await p.click('#bLigar');
   await p.waitForSelector('#fEspera:not([hidden])');
   ok(true, 'credencial certa mostra a tela de espera');
