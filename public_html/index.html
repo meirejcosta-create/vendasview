@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<!-- RASCUNHO da página do funil perpétuo (calculadora + demo + oferta). Não publicar sem trocar os links #CHECKOUT_* e #TODOS_OS_PLANOS (Hotmart). -->
+<!-- Página de vendas do funil perpétuo (calculadora + vídeo + demo + oferta + todos os planos). No ar em vendasview.com desde 02/12/2026. -->
 <title>Calculadora do líquido real · VendasView</title>
 <meta name="description" content="Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto mais ou menos ficou com você e quanto foi para cada parte da venda.">
 <meta property="og:title" content="Calculadora do líquido real · VendasView">
@@ -152,6 +152,12 @@ h2{font-size:clamp(26px,6.4vw,40px);line-height:1.13;letter-spacing:-.02em;margi
 .center{text-align:center}
 
 /* oferta */
+.planos-sw{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin:4px 0 18px}
+.planos-sw button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:999px;padding:9px 16px;background:transparent;color:var(--soft);cursor:pointer}
+.planos-sw button[aria-pressed="true"]{background:var(--sun2);color:var(--ink)}
+.plans3{display:grid;gap:16px;margin:0 0 16px}
+@media(min-width:900px){.plans3{grid-template-columns:repeat(3,1fr)}}
+.plan .who{color:var(--soft);font-size:15px;margin:0 0 12px}
 .plans{display:grid;gap:16px;margin:6px 0 16px}
 .plan{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:22px 20px 20px}
 .plan.star{border:2.5px solid var(--gold);background:linear-gradient(180deg,#fffaf0,#fff 40%);box-shadow:0 14px 36px rgba(168,128,42,.18)}
@@ -404,13 +410,49 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    </article>
   </div>
 
-  <p class="more">Quer ver 3 anos ou 5+ anos de histórico? <a href="#TODOS_OS_PLANOS">Ver todos os planos</a></p>
+  <p class="more">Quer ver 3 anos ou 5+ anos de histórico? <a href="#planos">Ver todos os planos</a></p>
 
   <div class="guar">
    <div class="seal" aria-hidden="true">7<small>DIAS</small></div>
    <p><b>7 dias de garantia.</b> Assine, conecte, veja seus números. Se não valer, você tem 7 dias para pedir tudo de volta.</p>
   </div>
   <p class="plats">Funciona com a Hotmart e a Kiwify, juntas ou separadas. Eduzz chegando.</p>
+ </div>
+</section>
+
+<!-- 4.4b Todos os planos (copy-base seção 14). O app manda "mais histórico" para /#planos. -->
+<section class="alt" id="planos">
+ <div class="wrap">
+  <h2>Quanto do seu passado você quer enxergar?</h2>
+  <p>O mesmo extrato dos sócios em todos os planos. Muda só quantos anos de vendas a Óli anota para você.</p>
+  <div class="planos-sw" role="group" aria-label="Forma de pagamento">
+   <button type="button" id="swM" aria-pressed="true">Mensal</button>
+   <button type="button" id="swA" aria-pressed="false">Anual: menos que 9 mensalidades</button>
+  </div>
+  <div class="plans3">
+   <article class="plan" aria-labelledby="hPEssencial">
+    <h3 id="hPEssencial">Essencial</h3>
+    <p class="price"><b data-m="R$ 47" data-a="R$ 397">R$ 47</b><span data-m="/mês" data-a="/ano">/mês</span></p>
+    <p class="who">Para fechar o mês e o ano com o sócio e o contador.</p>
+    <ul><li>12 meses de histórico</li><li>Extrato por coprodutor e afiliado, venda a venda</li><li>Atualiza sozinho, de hora em hora</li></ul>
+    <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=iudzhmhh" data-pa="https://pay.hotmart.com/I108766603O?off=pp4rp5ey" data-nome="essencial" href="https://pay.hotmart.com/I108766603O?off=iudzhmhh">Quero o Essencial</a>
+   </article>
+   <article class="plan" aria-labelledby="hPPlus">
+    <h3 id="hPPlus">Plus</h3>
+    <p class="price"><b data-m="R$ 62" data-a="R$ 527">R$ 62</b><span data-m="/mês" data-a="/ano">/mês</span></p>
+    <p class="who">Para conferir parcerias antigas e comparar um lançamento com o outro.</p>
+    <ul><li>3 anos de histórico</li><li>Tudo do Essencial</li><li>Compare o mesmo mês de anos diferentes</li></ul>
+    <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=kh5vl6le" data-pa="https://pay.hotmart.com/I108766603O?off=26rah6nb" data-nome="plus" href="https://pay.hotmart.com/I108766603O?off=kh5vl6le">Quero o Plus</a>
+   </article>
+   <article class="plan" aria-labelledby="hPPremium">
+    <h3 id="hPPremium">Premium</h3>
+    <p class="price"><b data-m="R$ 77" data-a="R$ 647">R$ 77</b><span data-m="/mês" data-a="/ano">/mês</span></p>
+    <p class="who">Para quem vende há anos e quer o histórico inteiro na mesma tela.</p>
+    <ul><li>5 anos ou mais de histórico</li><li>Tudo do Plus</li><li>Todos os seus sócios e afiliados desde o começo</li></ul>
+    <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=zoisskpv" data-pa="https://pay.hotmart.com/I108766603O?off=m2wodv7p" data-nome="premium" href="https://pay.hotmart.com/I108766603O?off=zoisskpv">Quero o Premium</a>
+   </article>
+  </div>
+  <p class="micro">7 dias de garantia em todos os planos. Cancela quando quiser, pela Hotmart. Funciona com Hotmart e Kiwify, Eduzz chegando. Óli no líquido.</p>
  </div>
 </section>
 
@@ -468,7 +510,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    <p>O painel atualiza sozinho, de hora em hora. Você não precisa importar nada nem clicar em atualizar.</p>
   </details>
   <details><summary>Quanto histórico de vendas eu vejo?</summary>
-   <p>Fundador e Essencial mostram os últimos 12 meses. Para ver 3 anos (Plus) ou 5 anos ou mais (Premium), há planos com mais histórico, que também aparecem dentro do painel. <a href="#TODOS_OS_PLANOS">Ver todos os planos</a></p>
+   <p>Fundador e Essencial mostram os últimos 12 meses. Para ver 3 anos (Plus) ou 5 anos ou mais (Premium), há planos com mais histórico, que também aparecem dentro do painel. <a href="#planos">Ver todos os planos</a></p>
   </details>
   <details><summary>O VendasView é da Hotmart ou da Kiwify?</summary>
    <p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
@@ -517,9 +559,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    ============================================================ */
 var VV_CONFIG = {
   checkout: {
-    fundador:  '#CHECKOUT_FUNDADOR',          // URL do checkout Hotmart da oferta Fundador
-    essencial: '#CHECKOUT_ESSENCIAL',         // URL do checkout Hotmart do Essencial mensal
-    anual:     '#CHECKOUT_ESSENCIAL_ANUAL'    // só na versão B
+    fundador:  'https://pay.hotmart.com/I108766603O?off=9sooym7d',          // URL do checkout Hotmart da oferta Fundador
+    essencial: 'https://pay.hotmart.com/I108766603O?off=iudzhmhh',         // URL do checkout Hotmart do Essencial mensal
+    anual:     'https://pay.hotmart.com/I108766603O?off=pp4rp5ey'    // só na versão B
   },
   todosPlanos: '#TODOS_OS_PLANOS',             // URL da página de todos os planos (Hotmart)
   vagasUrl: 'https://vendasview.com/app/vagas.php', // contador real de Fundadores (app)
@@ -583,6 +625,25 @@ var VV_CONFIG = {
       }
     });
   });
+
+
+  /* ---------- Todos os planos: mensal/anual ---------- */
+  var swM = $('swM'), swA = $('swA'), pBtns = d.querySelectorAll('#planos [data-pm]');
+  function setCiclo(anual){
+    swM.setAttribute('aria-pressed', anual ? 'false' : 'true'); swA.setAttribute('aria-pressed', anual ? 'true' : 'false');
+    Array.prototype.forEach.call(d.querySelectorAll('#planos [data-m]'), function(el){ el.textContent = el.getAttribute(anual ? 'data-a' : 'data-m'); });
+    Array.prototype.forEach.call(pBtns, function(b){ b.href = checkoutUrl(b.getAttribute(anual ? 'data-pa' : 'data-pm')); });
+  }
+  swM.addEventListener('click', function(){ setCiclo(false); });
+  swA.addEventListener('click', function(){ setCiclo(true); });
+  Array.prototype.forEach.call(pBtns, function(b){
+    b.addEventListener('click', function(ev){
+      var anual = swA.getAttribute('aria-pressed') === 'true';
+      vvEvent('CliqueAssinar', { plano: b.getAttribute('data-nome') + (anual ? '-anual' : '-mensal') });
+      ev.preventDefault(); var href = b.href; setTimeout(function(){ w.location.href = href; }, 250);
+    });
+  });
+  setCiclo(false);
 
   /* ---------- Versão A/B da oferta e contador de vagas ---------- */
   function versaoB(){
