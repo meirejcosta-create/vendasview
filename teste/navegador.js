@@ -29,7 +29,7 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   ok(true, 'código errado é recusado');
   await p.fill('#iCodigo', cod); await p.click('#fCodigo .go');
   await p.waitForSelector('#fConectar:not([hidden])');
-  ok(true, 'depois de entrar pede para ligar a Hotmart');
+  ok(await p.evaluate(() => !document.getElementById('gHotmart').hidden), 'depois de entrar pede para ligar a plataforma (Hotmart aberta)');
   await p.screenshot({ path: tmp + '/tela-hotmart.png', fullPage: true });
   await p.fill('#iCid', 'cid-certo'); await p.fill('#iCsec', 'errado'); await p.fill('#iBasic', 'YmFzaWMtY2VydG8=');
   await p.click('#fConectar .go');
@@ -75,6 +75,45 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   // segredo não aparece em nenhuma resposta
   const tudo = await p.evaluate(async () => (await (await fetch('api.php?acao=eu')).text()) + (await (await fetch('api.php?acao=dados')).text()));
   ok(!/sec-certo|cid-certo|YmFzaWMt/.test(tudo), 'credenciais nunca voltam para a tela');
+  // Kiwify: ligar a segunda plataforma
+  await p.click('#btnPlat');
+  await p.waitForSelector('#fConectar:not([hidden])');
+  ok(await p.evaluate(() => !document.getElementById('gKiwify').hidden && document.getElementById('pLigadas').textContent.includes('Hotmart')), 'botão "Ligar outra plataforma" abre a Kiwify e mostra que a Hotmart já está ligada');
+  await p.screenshot({ path: tmp + '/tela-kiwify.png', fullPage: true });
+  await p.fill('#iKid', 'kid-certo'); await p.fill('#iKsec', 'errado'); await p.fill('#iKacc', 'ACC-EU');
+  await p.click('#fConectar .go');
+  await p.waitForFunction(() => document.getElementById('eConectar').textContent.includes('Kiwify'));
+  ok(true, 'chave errada da Kiwify é recusada');
+  await p.fill('#iKsec', 'ksec-certo'); await p.fill('#iKacc', 'ACC-OUTRA');
+  await p.click('#fConectar .go');
+  await p.waitForFunction(() => document.getElementById('eConectar').textContent.includes('Account ID'));
+  ok(true, 'Account ID errado da Kiwify é recusado');
+  await p.fill('#iKacc', 'ACC-EU');
+  await p.click('#fConectar .go');
+  await p.waitForFunction(() => document.getElementById('gate').hidden && /Kiwify/.test(document.getElementById('avisoTx').textContent));
+  ok(true, 'Kiwify ligada: painel continua com a Hotmart e avisa que está buscando a Kiwify');
+  console.log(sync().trim());
+  await p.reload();
+  await p.waitForFunction(() => document.querySelectorAll('[data-pl]').length === 3);
+  const k1 = (await p.textContent('#kpis')).replace(/ /g, ' ');
+  console.log('KPIs juntas:', k1.replace(/\s+/g, ' '));
+  ok(/Vendas\s*5/.test(k1), 'Hotmart + Kiwify juntas: 5 vendas em reais (T1, T4, K1, K3, K4; K2 reembolsada fica fora)');
+  ok(k1.includes('R$ 750,00') && k1.includes('R$ 370,50'), 'juntas: bruto 400+350 = R$ 750 e você 180+190,50 = R$ 370,50');
+  ok(k1.includes('R$ 70,00') && k1.includes('R$ 299,50') && k1.includes('R$ 10,00'), 'juntas: taxas R$ 70, coprodutores 180+119,50 = R$ 299,50, afiliados R$ 10');
+  ok((await p.textContent('#acct')).includes('Hotmart e Kiwify'), 'cabeçalho mostra as duas plataformas');
+  await p.click('[data-pl="kiwify"]');
+  const k2 = (await p.textContent('#kpis')).replace(/ /g, ' ');
+  ok(/Vendas\s*3/.test(k2) && k2.includes('R$ 350,00') && k2.includes('R$ 190,50') && k2.includes('Kiwify ficou com') && k2.includes('R$ 30,00'), 'filtro Kiwify: 3 vendas, bruto R$ 350, você R$ 190,50, Kiwify R$ 30');
+  ok((await p.textContent('#tCo')).includes('Sócia Kiwi') && (await p.textContent('#tCo')).includes('30%'), 'coprodutora da Kiwify aparece com 30%');
+  ok((await p.textContent('#tAf')).includes('Afiliado Caio'), 'afiliado da Kiwify aparece');
+  ok((await p.textContent('#tMine')).includes('Curso da Outra'), 'produto de outra conta na Kiwify aparece em "você é coprodutora"');
+  await p.screenshot({ path: tmp + '/painel-kiwify.png', fullPage: false });
+  await p.click('[data-pl="hotmart"]');
+  const k3 = (await p.textContent('#kpis')).replace(/ /g, ' ');
+  ok(/Vendas\s*2/.test(k3) && k3.includes('R$ 400,00'), 'filtro Hotmart: só as 2 vendas da Hotmart');
+  await p.click('[data-pl="all"]');
+  const tudo2 = await p.evaluate(async () => (await (await fetch('api.php?acao=eu')).text()) + (await (await fetch('api.php?acao=dados')).text()));
+  ok(!/ksec-certo|kid-certo/.test(tudo2), 'chave da Kiwify nunca volta para a tela');
   // celular
   await p.setViewportSize({ width: 390, height: 844 });
   await p.reload(); await p.waitForFunction(() => /Você ficou com/.test(document.getElementById('heroH').textContent));

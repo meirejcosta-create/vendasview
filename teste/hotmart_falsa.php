@@ -13,6 +13,42 @@ if (preg_match('#^/api/v1/mailboxes/([^/]+)/send$#', $u['path'], $m)) { // Mail 
     http_response_code($ok ? 204 : 401);
     exit;
 }
+if (strpos($u['path'], '/kiwify/v1/') === 0) { // Kiwify de mentira (valores em centavos, como a API real)
+    if ($u['path'] === '/kiwify/v1/oauth/token') {
+        parse_str(file_get_contents('php://input'), $f);
+        $ok = ($f['client_id'] ?? '') === 'kid-certo' && ($f['client_secret'] ?? '') === 'ksec-certo';
+        http_response_code($ok ? 200 : 400);
+        echo json_encode($ok ? ['access_token' => 'ktok-1', 'token_type' => 'Bearer', 'expires_in' => 86400] : ['error' => 'auth_error', 'message' => 'Invalid client: client is invalid']);
+        exit;
+    }
+    if (($_SERVER['HTTP_AUTHORIZATION'] ?? '') !== 'Bearer ktok-1') { http_response_code(400); echo json_encode(['error' => 'auth_error']); exit; }
+    if (($_SERVER['HTTP_X_KIWIFY_ACCOUNT_ID'] ?? '') !== 'ACC-EU') { http_response_code(403); echo '{}'; exit; }
+    $ini = strtotime($q['start_date'] . ' 00:00:00'); $fim = strtotime($q['end_date'] . ' 23:59:59');
+    if (($fim - $ini) > 91 * 86400) { http_response_code(400); echo json_encode(['error' => 'periodo maior que 90 dias']); exit; }
+    $agora = (int)(getenv('AGORA_MS') ?: time() * 1000) / 1000;
+    $iso = fn($t) => gmdate('Y-m-d\TH:i:s.000\Z', (int)$t);
+    $v = [
+      // id, dias atrás, status, tipo, produto, cobrado, taxa, imposto, líquido, parceiros, afiliado
+      ['K1', 3, 'paid', 'producer', ['kp1', 'Curso Kiwi'], 10000, 900, 100, 9000, [['ACC-SOCIA', 'Sócia Kiwi', 30, 2700]], ['Afiliado Caio', 1000]],
+      ['K2', 50, 'refunded', 'producer', ['kp1', 'Curso Kiwi'], 10000, 900, 100, 9000, [], null],
+      ['K3', 20, 'paid', 'producer', ['kp2', 'Ebook Kiwi'], 5000, 500, 0, 4500, [['ACC-EU', 'Eu mesma', 100, 4500]], null],
+      ['K4', 10, 'paid', 'coproducer', ['kp9', 'Curso da Outra'], 20000, 1500, 0, 9250, [], null],
+    ];
+    $sel = array_values(array_filter($v, function ($x) use ($agora, $ini, $fim) { $t = $agora - $x[1] * 86400; return $t >= $ini && $t <= $fim; }));
+    $tam = min(2, (int)($q['page_size'] ?? 10)); // a Kiwify de mentira devolve no máximo 2 por página
+    $pg = max(1, (int)($q['page_number'] ?? 1));
+    $data = [];
+    foreach (array_slice($sel, ($pg - 1) * $tam, $tam) as $x) {
+        $t = $agora - $x[1] * 86400;
+        $data[] = ['id' => $x[0], 'status' => $x[2], 'sale_type' => $x[3], 'created_at' => $iso($t), 'approved_date' => $iso($t + 60),
+            'product' => ['id' => $x[4][0], 'name' => $x[4][1]], 'net_amount' => $x[8], 'currency' => 'BRL',
+            'payment' => ['charge_amount' => $x[5], 'charge_currency' => 'BRL', 'net_amount' => $x[8], 'fee' => $x[6], 'fee_currency' => 'BRL', 'sale_tax_amount' => $x[7]],
+            'revenue_partners' => array_map(fn($r) => ['account_id' => $r[0], 'legal_name' => $r[1], 'percentage' => $r[2], 'net_amount_split' => $r[3]], $x[9]),
+            'affiliate_commission' => $x[10] ? ['name' => $x[10][0], 'amount' => $x[10][1]] : null];
+    }
+    echo json_encode(['pagination' => ['count' => count($sel), 'page_number' => $pg, 'page_size' => $tam], 'data' => $data]);
+    exit;
+}
 if ($u['path'] === '/security/oauth/token') {
     $ok = ($q['client_id'] ?? '') === 'cid-certo' && ($q['client_secret'] ?? '') === 'sec-certo'
         && ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Basic YmFzaWMtY2VydG8=';

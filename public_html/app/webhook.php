@@ -1,5 +1,5 @@
 <?php
-// VendasView: aviso de venda nova (Hotmart Webhook). Só marca a conta para atualizar no próximo ciclo.
+// VendasView: aviso de venda nova (webhook da Hotmart ou da Kiwify). Só marca a conta para atualizar no próximo ciclo.
 declare(strict_types=1);
 require getenv('VV_LIB') ?: dirname(__DIR__, 2) . '/vendasview-app/lib.php';
 header('Content-Type: application/json; charset=utf-8');

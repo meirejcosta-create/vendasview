@@ -89,7 +89,11 @@ try {
                 responder(429, ['erro' => 'Muitas tentativas. Espere um pouco.']);
             }
             $c = corpo();
-            salvar_conexao_hotmart((int)$u['id'], (string)($c['client_id'] ?? ''), (string)($c['client_secret'] ?? ''), (string)($c['basic'] ?? ''));
+            if (($c['plataforma'] ?? 'hotmart') === 'kiwify') {
+                salvar_conexao_kiwify((int)$u['id'], (string)($c['client_id'] ?? ''), (string)($c['client_secret'] ?? ''), (string)($c['account_id'] ?? ''));
+            } else {
+                salvar_conexao_hotmart((int)$u['id'], (string)($c['client_id'] ?? ''), (string)($c['client_secret'] ?? ''), (string)($c['basic'] ?? ''));
+            }
             responder(200, ['ok' => true]);
 
         case 'POST atualizar':

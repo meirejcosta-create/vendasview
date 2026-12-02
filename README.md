@@ -19,8 +19,12 @@ Tudo roda na hospedagem Hostinger (PHP + MySQL), sem servidor extra.
 
 - **Login** por código de 6 números enviado por e-mail (sem senha). Na etapa 1 só entra quem está em `usuarios_iniciais` no `config.php`.
 - **Hotmart**: a pessoa cola Client ID, Client Secret e Basic (Ferramentas, Credenciais Hotmart). Ficam criptografados (AES-256-GCM, OpenSSL) e nunca voltam para a tela.
+- **Kiwify**: a pessoa cola Client ID, Client Secret e Account ID (Kiwify, Apps, API, Criar API Key). Mesma criptografia. A API pública da Kiwify aceita no máximo 90 dias por consulta, então o robô busca de 30 em 30 dias; valores vêm em centavos.
 - **Robô** (`servidor/sincronizar.php`): o cron da Hostinger roda a cada 10 minutos. Na primeira vez busca ~13 meses; depois, os últimos 45 dias a cada hora, ou na hora quando chega aviso de venda nova (`app/webhook.php`). Vendas que somem da Hotmart (reembolso, chargeback) saem do painel.
-- **Regra do dinheiro**: você = comissões com o seu ucode; coprodutores = comissões de produtor/coprodutor de outras pessoas; afiliados = comissões de afiliado; Hotmart = bruto menos todas as comissões. Comissão paga em outra moeda é convertida pela taxa que a Hotmart informa.
+- **Regra do dinheiro (Hotmart)**: você = comissões com o seu ucode; coprodutores = comissões de produtor/coprodutor de outras pessoas; afiliados = comissões de afiliado; Hotmart = bruto menos todas as comissões. Comissão paga em outra moeda é convertida pela taxa que a Hotmart informa.
+
+- **Regra do dinheiro (Kiwify)**: bruto = `payment.charge_amount`; Kiwify (taxas) = bruto menos `payment.net_amount` (taxa + imposto); coprodutores = `revenue_partners` de outras contas; afiliados = `affiliate_commission.amount`; você = sua parte em `revenue_partners` se aparecer, senão líquido menos coprodutores e afiliado. Só entram vendas `paid`/`approved`/`authorized`; reembolso e chargeback saem do painel. Venda com `sale_type` diferente de `producer` é produto de outra conta (aparece em "você é coprodutora").
+- **Painel**: soma todas as plataformas ligadas e tem o filtro Todas / Hotmart / Kiwify.
 
 ## Publicar
 

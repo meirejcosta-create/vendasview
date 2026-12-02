@@ -10,4 +10,5 @@ return [
     'mail_api_token' => 'mt-1', 'mail_api_caixa' => 'ACteste', 'mail_api_base' => 'http://127.0.0.1:8782',
     'hotmart_auth' => 'http://127.0.0.1:8782',
     'hotmart_api' => 'http://127.0.0.1:8782',
+    'kiwify_api' => 'http://127.0.0.1:8782/kiwify/v1',
 ];

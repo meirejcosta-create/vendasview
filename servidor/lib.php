@@ -281,16 +281,34 @@ function salvar_conexao_hotmart(int $uid, string $clientId, string $clientSecret
     }
     $cred = ['client_id' => $clientId, 'client_secret' => $clientSecret, 'basic' => $basic];
     hotmart_token($cred, true); // testa antes de salvar
-    $blob = cifrar($cred);
-    $s = db()->prepare("SELECT id FROM conexoes WHERE usuario_id=? AND plataforma='hotmart'");
-    $s->execute([$uid]);
+    gravar_conexao($uid, 'hotmart', cifrar($cred));
+}
+
+function salvar_conexao_kiwify(int $uid, string $clientId, string $clientSecret, string $accountId): void
+{
+    $clientId = trim($clientId);
+    $clientSecret = trim($clientSecret);
+    $accountId = trim($accountId);
+    if ($clientId === '' || $clientSecret === '' || $accountId === '') {
+        throw new DomainException('Preencha os três campos com os dados da API da Kiwify.');
+    }
+    $cred = ['client_id' => $clientId, 'client_secret' => $clientSecret, 'account_id' => $accountId];
+    $token = kiwify_token($cred, true); // testa antes de salvar
+    kiwify_pagina($token, $cred, ['start_date' => date('Y-m-d', time() - 86400), 'end_date' => date('Y-m-d', time() + 86400)], 1, 1, true);
+    gravar_conexao($uid, 'kiwify', cifrar($cred), $accountId);
+}
+
+function gravar_conexao(int $uid, string $plataforma, string $blob, ?string $dono = null): void
+{
+    $s = db()->prepare('SELECT id FROM conexoes WHERE usuario_id=? AND plataforma=?');
+    $s->execute([$uid, $plataforma]);
     if ($id = $s->fetchColumn()) {
-        db()->prepare("UPDATE conexoes SET segredo=?, status='ok', erro=NULL, precisa_sync=1 WHERE id=?")
-            ->execute([$blob, $id]);
+        db()->prepare("UPDATE conexoes SET segredo=?, status='ok', erro=NULL, precisa_sync=1, ucode_dono=COALESCE(?, ucode_dono) WHERE id=?")
+            ->execute([$blob, $dono, $id]);
     } else {
-        db()->prepare("INSERT INTO conexoes (usuario_id, plataforma, segredo, status, webhook_id, criado, precisa_sync)
-            VALUES (?, 'hotmart', ?, 'ok', ?, ?, 1)")
-            ->execute([$uid, $blob, bin2hex(random_bytes(16)), time()]);
+        db()->prepare("INSERT INTO conexoes (usuario_id, plataforma, segredo, status, webhook_id, criado, precisa_sync, ucode_dono)
+            VALUES (?, ?, ?, 'ok', ?, ?, 1, ?)")
+            ->execute([$uid, $plataforma, $blob, bin2hex(random_bytes(16)), time(), $dono]);
     }
 }
 
@@ -533,6 +551,195 @@ function sincronizar_hotmart(array $con, ?int $agora = null): int
     return $total;
 }
 
+/* ---------- Kiwify (API pública oficial, só leitura) ---------- */
+
+function kiwify_base(): string
+{
+    return rtrim((string)(cfg('kiwify_api') ?: 'https://public-api.kiwify.com/v1'), '/');
+}
+
+function kiwify_token(array $cred, bool $teste = false): string
+{
+    [$code, $j] = http_json('POST', kiwify_base() . '/oauth/token', ['Content-Type: application/x-www-form-urlencoded'],
+        http_build_query(['client_id' => $cred['client_id'], 'client_secret' => $cred['client_secret']]));
+    if ($code !== 200 || empty($j['access_token'])) {
+        throw new DomainException($teste
+            ? 'A Kiwify não aceitou esses dados. Confira se copiou o Client ID e o Client Secret certinho (a chave da API precisa estar ativa).'
+            : 'A Kiwify recusou a chave da API (código ' . $code . '). Crie uma chave nova e ligue de novo.');
+    }
+    return $j['access_token'];
+}
+
+/** Uma página de vendas da Kiwify. Devolve [itens, total informado]. */
+function kiwify_pagina(string $token, array $cred, array $params, int $pagina, int $tamanho = 100, bool $teste = false): array
+{
+    $url = kiwify_base() . '/sales?' . http_build_query($params + [
+        'view_full_sale_details' => 'true', 'page_size' => $tamanho, 'page_number' => $pagina,
+    ]);
+    $cab = ['Authorization: Bearer ' . $token, 'x-kiwify-account-id: ' . $cred['account_id'], 'Accept: application/json'];
+    for ($tentativa = 0; ; $tentativa++) {
+        [$code, $j] = http_json('GET', $url, $cab);
+        if ($code === 429 && $tentativa < 6) {
+            sleep(10); // limite da Kiwify: 100 pedidos por minuto
+            continue;
+        }
+        break;
+    }
+    if ($code === 401 || $code === 403 || ($code === 400 && ($j['error'] ?? '') === 'auth_error')) {
+        throw new DomainException($teste
+            ? 'A Kiwify não liberou as vendas dessa conta. Confira o Account ID e se a chave tem permissão de vendas.'
+            : 'A Kiwify recusou o acesso às vendas (código ' . $code . '). Confira a chave da API e ligue de novo.');
+    }
+    if ($code !== 200) {
+        throw new RuntimeException("Kiwify respondeu $code em /sales");
+    }
+    return [(array)($j['data'] ?? []), (int)($j['pagination']['count'] ?? 0)];
+}
+
+function kiwify_todas(string $token, array $cred, array $params): array
+{
+    $itens = [];
+    $maior = 0;
+    for ($pg = 1; $pg <= 1000; $pg++) {
+        [$lote, $total] = kiwify_pagina($token, $cred, $params, $pg);
+        $n = count($lote);
+        foreach ($lote as $it) {
+            $itens[] = $it;
+        }
+        // Para quando a página vem vazia, vem menor que as anteriores, ou já pegamos o total informado.
+        if ($n === 0 || $n < $maior || ($total > $n && count($itens) >= $total)) {
+            return $itens;
+        }
+        $maior = max($maior, $n);
+    }
+    throw new RuntimeException('Páginas demais na Kiwify');
+}
+
+/** Datas da Kiwify vêm em ISO 8601 (UTC). */
+function iso_para_ts($iso): int
+{
+    $t = $iso ? strtotime((string)$iso) : false;
+    return $t === false ? 0 : $t;
+}
+
+/**
+ * Transforma vendas da Kiwify nas linhas do painel. Valores da Kiwify vêm em centavos.
+ * Regras:
+ *  - bruto = o que o cliente pagou (payment.charge_amount);
+ *  - Kiwify (taxas) = bruto menos o líquido da venda (taxa da Kiwify + imposto sobre a venda);
+ *  - coprodutores = revenue_partners de outras contas (net_amount_split);
+ *  - afiliados = affiliate_commission.amount;
+ *  - você = sua parte em revenue_partners, se aparecer; senão, o líquido menos coprodutores e afiliado.
+ * Só entram vendas pagas/aprovadas; reembolso, chargeback e recusadas ficam fora.
+ */
+function montar_linhas_kiwify(array $vendas, string $contaDono): array
+{
+    $c = fn($v) => ((float)$v) / 100;
+    $linhas = [];
+    foreach ($vendas as $s) {
+        $id = (string)($s['id'] ?? '');
+        $status = strtolower((string)($s['status'] ?? ''));
+        if ($id === '' || !in_array($status, ['paid', 'approved', 'authorized'], true)) {
+            continue;
+        }
+        $p = (array)($s['payment'] ?? []);
+        $moeda = strtoupper((string)($p['charge_currency'] ?? $s['currency'] ?? 'BRL'));
+        $bruto = $c($p['charge_amount'] ?? $p['product_base_price'] ?? 0);
+        $taxas = $c($p['fee'] ?? 0) + $c($p['sale_tax_amount'] ?? 0);
+        $liquido = isset($p['net_amount']) ? $c($p['net_amount']) : max(0.0, $bruto - $taxas);
+        if ($bruto <= 0) {
+            $bruto = $liquido + $taxas;
+        }
+        $minhaParte = null;
+        $cop = 0.0;
+        $cps = [];
+        foreach ((array)($s['revenue_partners'] ?? []) as $rp) {
+            $v = $c($rp['net_amount_split'] ?? 0);
+            if ($contaDono !== '' && (string)($rp['account_id'] ?? '') === $contaDono) {
+                $minhaParte = ($minhaParte ?? 0) + $v;
+                continue;
+            }
+            $cop += $v;
+            $pc = isset($rp['percentage']) ? round((float)$rp['percentage'], 1) : null;
+            $cps[] = [(string)($rp['legal_name'] ?? 'Sem nome'), round($v, 2), $pc];
+        }
+        $af = $c($s['affiliate_commission']['amount'] ?? 0);
+        $afNome = $af > 0 ? (string)($s['affiliate_commission']['name'] ?? 'Afiliado') : '';
+        $produtora = strtolower((string)($s['sale_type'] ?? 'producer')) === 'producer';
+        if ($produtora) {
+            $voce = $minhaParte ?? max(0.0, $liquido - $cop - $af);
+            $taxa = max(0.0, $bruto - $liquido);
+        } else {
+            // Venda de produto de outra pessoa (você é coprodutora ou afiliada): o líquido da Kiwify é a sua parte.
+            $voce = $minhaParte ?? $liquido;
+            $taxa = $taxas > 0 ? $taxas : max(0.0, $bruto - $liquido);
+            $resto = max(0.0, $bruto - $taxa - $voce - $cop - $af);
+            if ($resto > 0.005) {
+                $cop += $resto;
+                $cps[] = ['Produtor(a) do produto', round($resto, 2), null];
+            }
+        }
+        $criado = iso_para_ts($s['created_at'] ?? null);
+        $aprovado = iso_para_ts($s['approved_date'] ?? null) ?: $criado;
+        $linhas[] = [
+            'transacao' => substr($id, 0, 64),
+            'pedido_ms' => $criado * 1000,
+            'data' => date('Y-m-d', $aprovado),
+            'produto_id' => substr((string)($s['product']['id'] ?? ''), 0, 40),
+            'produto_nome' => (string)($s['product']['name'] ?? ''),
+            'oferta' => '',
+            'moeda' => $moeda,
+            'bruto' => round($bruto, 2),
+            'voce' => round($voce, 2),
+            'taxa' => round($taxa, 2),
+            'coprod' => round($cop, 2),
+            'afiliado' => round($af, 2),
+            'afiliado_nome' => $afNome,
+            'coprodutores' => json_encode($cps, JSON_UNESCAPED_UNICODE),
+            'produtor_ucode' => $produtora ? '' : 'outra-conta',
+            'produtor_nome' => '',
+        ];
+    }
+    return $linhas;
+}
+
+/**
+ * Sincroniza uma conexão Kiwify. Na primeira vez busca ~13 meses; depois, os últimos 45 dias.
+ * A Kiwify aceita no máximo 90 dias por consulta; buscamos de 30 em 30.
+ */
+function sincronizar_kiwify(array $con, ?int $agora = null): int
+{
+    $agora = $agora ?? time();
+    $cred = decifrar($con['segredo']);
+    $token = kiwify_token($cred);
+    $dias = $con['inicial_ok'] ? 45 : 400;
+    $hoje = strtotime(date('Y-m-d', $agora) . ' 00:00:00');
+    $inicio = $hoje - $dias * 86400;
+    $fimTudo = $hoje + 86400;
+    $total = 0;
+    $uid = (int)$con['usuario_id'];
+    for ($a = $inicio; $a < $fimTudo; $a += 30 * 86400) {
+        $b = min($a + 30 * 86400, $fimTudo);
+        $vendas = kiwify_todas($token, $cred, ['start_date' => date('Y-m-d', $a), 'end_date' => date('Y-m-d', $b)]);
+        $linhas = montar_linhas_kiwify($vendas, (string)($cred['account_id'] ?? ''));
+        db()->beginTransaction();
+        gravar_linhas($uid, 'kiwify', $linhas);
+        $ids = array_column($linhas, 'transacao');
+        $s = db()->prepare("SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma='kiwify' AND pedido_ms >= ? AND pedido_ms < ?");
+        $s->execute([$uid, $a * 1000, $b * 1000]);
+        $sobra = array_diff($s->fetchAll(PDO::FETCH_COLUMN), $ids);
+        $del = db()->prepare("DELETE FROM vendas WHERE usuario_id=? AND plataforma='kiwify' AND transacao=?");
+        foreach ($sobra as $t) {
+            $del->execute([$uid, $t]);
+        }
+        db()->commit();
+        $total += count($linhas);
+    }
+    db()->prepare("UPDATE conexoes SET ultima_sync=?, precisa_sync=0, inicial_ok=1, status='ok', erro=NULL WHERE id=?")
+        ->execute([$agora, $con['id']]);
+    return $total;
+}
+
 /** Roda pelo cron: sincroniza o que foi pedido ou está há mais de 1 hora sem atualizar. */
 function rodar_sincronizacoes(): array
 {
@@ -541,7 +748,8 @@ function rodar_sincronizacoes(): array
     $res = [];
     foreach ($s->fetchAll() as $con) {
         try {
-            $n = $con['plataforma'] === 'hotmart' ? sincronizar_hotmart($con) : 0;
+            $n = $con['plataforma'] === 'hotmart' ? sincronizar_hotmart($con)
+                : ($con['plataforma'] === 'kiwify' ? sincronizar_kiwify($con) : 0);
             $res[] = "conexao {$con['id']}: $n vendas";
         } catch (Throwable $e) {
             if (db()->inTransaction()) {
@@ -569,10 +777,18 @@ function dados_do_painel(array $u): array
     $coprodPor = [];
     $produtos = [];
     $souCo = [];
-    $ucodes = db()->prepare("SELECT ucode_dono, ultima_sync FROM conexoes WHERE usuario_id=? AND plataforma='hotmart'");
-    $ucodes->execute([$uid]);
-    $con = $ucodes->fetch() ?: [];
-    $eu = (string)($con['ucode_dono'] ?? '');
+    $cs = db()->prepare('SELECT plataforma, ucode_dono, ultima_sync FROM conexoes WHERE usuario_id=?');
+    $cs->execute([$uid]);
+    $eu = '';
+    $ultima = 0;
+    $plats = [];
+    foreach ($cs->fetchAll() as $c) {
+        $plats[] = $c['plataforma'];
+        $ultima = max($ultima, (int)$c['ultima_sync']);
+        if ($c['plataforma'] === 'hotmart') {
+            $eu = (string)($c['ucode_dono'] ?? '');
+        }
+    }
     foreach ($s->fetchAll() as $r) {
         $pid = $r['produto_id'];
         $nomes[$pid] = $r['produto_nome'];
@@ -585,11 +801,14 @@ function dados_do_painel(array $u): array
         $vendas[] = [
             'd' => $r['data'], 't' => $r['transacao'], 'p' => $pid, 'o' => $r['oferta'], 'm' => $r['moeda'],
             'b' => (float)$r['bruto'], 'v' => (float)$r['voce'], 'h' => (float)$r['taxa'], 'c' => (float)$r['coprod'],
-            'a' => (float)$r['afiliado'], 'af' => $r['afiliado_nome'] ?: null, 'cp' => $cp,
+            'a' => (float)$r['afiliado'], 'af' => $r['afiliado_nome'] ?: null, 'cp' => $cp, 'pl' => $r['plataforma'],
         ];
-        if ($eu !== '' && $r['produtor_ucode'] !== '' && $r['produtor_ucode'] !== $eu) {
+        $deOutra = $r['plataforma'] === 'hotmart'
+            ? ($eu !== '' && $r['produtor_ucode'] !== '' && $r['produtor_ucode'] !== $eu)
+            : $r['produtor_ucode'] === 'outra-conta';
+        if ($deOutra) {
             $k = $pid;
-            $souCo[$k] = $souCo[$k] ?? ['produto' => $r['produto_nome'], 'dono' => $r['produtor_nome'], 'b' => 0, 'v' => 0, 'desde' => $r['data']];
+            $souCo[$k] = $souCo[$k] ?? ['produto' => $r['produto_nome'], 'dono' => $r['produtor_nome'] ?: 'Outra conta Kiwify', 'b' => 0, 'v' => 0, 'desde' => $r['data']];
             $souCo[$k]['b'] += (float)$r['bruto'];
             $souCo[$k]['v'] += (float)$r['voce'];
         } else {
@@ -605,7 +824,8 @@ function dados_do_painel(array $u): array
             'conta' => $u['nome'] ?: $u['email'],
             'inicio' => $vendas ? $vendas[0]['d'] : date('Y-m-d'),
             'fim' => date('Y-m-d'),
-            'atualizado' => !empty($con['ultima_sync']) ? date('d/m/Y \à\s H:i', (int)$con['ultima_sync']) : 'ainda não',
+            'atualizado' => $ultima ? date('d/m/Y \à\s H:i', $ultima) : 'ainda não',
+            'plataformas' => $plats,
         ],
         'nomes' => (object)$nomes,
         'produtos' => array_values(array_map(fn($p) => ['ofertas' => implode(', ', array_keys($p['ofertas']))] + $p, $produtos)),

@@ -23,6 +23,7 @@ css=r'''
 .gate .go{font:inherit;font-size:17px;font-weight:800;width:100%;margin-top:18px;padding:13px;border-radius:14px;border:0;background:var(--gold);color:#fff;cursor:pointer;min-height:50px}
 .gate .go[disabled]{opacity:.6;cursor:wait}
 .gate .link{all:unset;cursor:pointer;color:var(--goldtx);font-weight:700;font-size:14.5px;margin-top:14px;display:inline-block}
+.gate .link+.link{margin-left:18px}
 .gate .err{color:var(--hot);font-weight:700;font-size:14.5px;margin:12px 0 0;min-height:1em}
 .gate ol{padding-left:20px;margin:0 0 6px;font-size:15px}
 .gate ol li{margin:4px 0}
@@ -34,11 +35,15 @@ css=r'''
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
 .acts button{font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--sunink) 35%,transparent);background:transparent;color:var(--sunink);cursor:pointer;min-height:36px}
 .acts button:hover{background:color-mix(in srgb,var(--panel) 50%,transparent)}
+.gate .tabs{display:flex;gap:8px;margin:4px 0 14px}
+.gate .tabs button{flex:1;font:inherit;font-size:15.5px;font-weight:800;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:46px}
+.gate .tabs button[aria-pressed="true"]{border-color:var(--gold);background:var(--tint);color:var(--goldtx)}
+.gate .ligada{font-size:14px;color:var(--soft);margin:0 0 10px}
 .alert{background:color-mix(in srgb,var(--hot) 12%,var(--panel));border:1px solid var(--hot);border-radius:14px;padding:12px 16px;margin:18px 0 0;font-weight:600}
 '''
 src=re.sub(r'</style>(\s*<svg width="0")',lambda m:css+'</style>'+m.group(1),src,count=1)
 # 4. botões na faixa e aviso
-src=src.replace('<div class="acct" id="acct">Produtor Hotmart</div>','<div><div class="acct" id="acct">Produtor Hotmart</div><div class="acts"><button id="btnAtualizar" type="button">Atualizar agora</button><button id="btnSair" type="button">Sair</button></div></div>',1)
+src=src.replace('<div class="acct" id="acct">Produtor Hotmart</div>','<div><div class="acct" id="acct">Seu painel</div><div class="acts"><button id="btnPlat" type="button">Ligar outra plataforma</button><button id="btnAtualizar" type="button">Atualizar agora</button><button id="btnSair" type="button">Sair</button></div></div>',1)
 src=src.replace('<main','<div class="wrap" id="aviso" hidden><div class="alert" id="avisoTx"></div></div>\n<main',1)
 # 5. telas de entrada
 gate=r'''<div class="gate" id="gate" hidden><div class="box">
@@ -61,24 +66,39 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
     <button class="link" type="button" id="bVoltar">Usar outro e-mail ou pedir novo código</button>
   </form>
   <form id="fConectar" hidden>
-    <h1>Ligar sua Hotmart</h1>
-    <p>O VendasView só <b>lê</b> suas vendas. Ele não muda nada na sua conta. Você faz isso uma vez só.</p>
+    <h1 id="hConectar">Ligar sua plataforma de vendas</h1>
+    <p>O VendasView só <b>lê</b> suas vendas. Ele não muda nada na sua conta. Você faz isso uma vez só para cada plataforma.</p>
+    <p class="ligada" id="pLigadas" hidden></p>
+    <div class="tabs" role="group" aria-label="Plataforma"><button type="button" data-plat="hotmart" aria-pressed="true">Hotmart</button><button type="button" data-plat="kiwify" aria-pressed="false">Kiwify</button></div>
+    <div id="gHotmart">
     <ol>
       <li>Abra a <a href="https://app.hotmart.com/tools/credentials" target="_blank" rel="noopener">página de Credenciais da Hotmart</a> (Ferramentas, Credenciais Hotmart).</li>
       <li>Clique em <b>Criar credencial</b>, escolha <b>API Hotmart</b> e dê o nome VendasView.</li>
       <li>Copie os três códigos que aparecem e cole aqui embaixo.</li>
     </ol>
-    <label for="iCid">Client ID</label><input id="iCid" autocomplete="off" spellcheck="false" required>
-    <label for="iCsec">Client Secret</label><input id="iCsec" autocomplete="off" spellcheck="false" required>
-    <label for="iBasic">Basic</label><input id="iBasic" autocomplete="off" spellcheck="false" required>
+    <label for="iCid">Client ID</label><input id="iCid" autocomplete="off" spellcheck="false">
+    <label for="iCsec">Client Secret</label><input id="iCsec" autocomplete="off" spellcheck="false">
+    <label for="iBasic">Basic</label><input id="iBasic" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="gKiwify" hidden>
+    <ol>
+      <li>Entre no <a href="https://dashboard.kiwify.com.br" target="_blank" rel="noopener">painel da Kiwify</a> e abra <b>Apps</b>, depois <b>API</b>.</li>
+      <li>Clique em <b>Criar API Key</b> e dê o nome VendasView.</li>
+      <li>Copie o Client ID, o Client Secret e o Account ID (fica no mesmo lugar) e cole aqui embaixo.</li>
+    </ol>
+    <label for="iKid">Client ID</label><input id="iKid" autocomplete="off" spellcheck="false">
+    <label for="iKsec">Client Secret</label><input id="iKsec" autocomplete="off" spellcheck="false">
+    <label for="iKacc">Account ID</label><input id="iKacc" autocomplete="off" spellcheck="false">
+    </div>
     <p class="hint">Os códigos ficam guardados criptografados e nunca aparecem de novo na tela.</p>
-    <button class="go" type="submit">Ligar Hotmart</button>
+    <button class="go" type="submit" id="bLigar">Ligar Hotmart</button>
     <p class="err" id="eConectar" role="alert"></p>
+    <button class="link" type="button" id="bPainel" hidden>Voltar ao painel</button>
     <button class="link" type="button" id="bSair2">Sair</button>
   </form>
   <div id="fEspera" hidden>
     <h1>Buscando suas vendas</h1>
-    <p>Na primeira vez o VendasView busca os últimos 13 meses na Hotmart. Isso pode levar alguns minutos. Pode deixar esta página aberta ou voltar depois.</p>
+    <p>Na primeira vez o VendasView busca os últimos 13 meses de vendas. Isso pode levar alguns minutos. Pode deixar esta página aberta ou voltar depois.</p>
     <div class="wait"><span class="spin" aria-hidden="true"></span><span id="tEspera">Conectado. Começando a busca…</span></div>
     <p class="err" id="eEspera" role="alert"></p>
   </div>
@@ -92,16 +112,28 @@ loader=r'''const api=async(acao,dados)=>{const r=await fetch('api.php?acao='+aca
 const tela=id=>{$('gate').hidden=!id;['fEmail','fCodigo','fConectar','fEspera'].forEach(x=>$(x).hidden=x!==id);if(id){const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),50)}};
 const ocupado=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 let emailAtual='',espera=null;
+const NOME={hotmart:'Hotmart',kiwify:'Kiwify'};
+let conexoes=[],plat='hotmart';
+const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('bLigar').textContent='Ligar '+NOME[k];$('eConectar').textContent='';
+  const ja=conexoes.find(c=>c.plataforma===k);$('hConectar').textContent=ja?`Trocar a chave da ${NOME[k]}`:'Ligar sua plataforma de vendas'};
+const abrirConectar=()=>{const ligadas=conexoes.map(c=>NOME[c.plataforma]||c.plataforma);
+  $('pLigadas').hidden=!ligadas.length;$('pLigadas').textContent=ligadas.length?'Já ligada: '+ligadas.join(' e ')+'.':'';
+  $('bPainel').hidden=!conexoes.length;const tem=k=>conexoes.some(c=>c.plataforma===k);escolher(tem('hotmart')&&!tem('kiwify')?'kiwify':'hotmart');tela('fConectar')};
 async function iniciar(){
   let eu;try{eu=await api('eu')}catch(e){if(e.status===401){tela('fEmail');return}$('heroH').textContent=e.message;return}
-  const hm=eu.conexoes.find(c=>c.plataforma==='hotmart');
-  if(!hm){tela('fConectar');return}
-  if(hm.sincronizando&&!hm.ultima_sync){tela('fEspera');if(hm.erro)$('eEspera').textContent=hm.erro;clearTimeout(espera);espera=setTimeout(iniciar,20000);return}
+  conexoes=eu.conexoes;
+  if(!conexoes.length){abrirConectar();return}
+  if(!conexoes.some(c=>c.ultima_sync)){tela('fEspera');const er=conexoes.find(c=>c.erro);$('eEspera').textContent=er?er.erro:'';clearTimeout(espera);espera=setTimeout(iniciar,20000);return}
   tela(null);
-  $('aviso').hidden=!hm.erro;$('avisoTx').textContent=hm.erro?'A última atualização da Hotmart deu erro: '+hm.erro+(hm.status==='erro'?' Se você trocou as credenciais na Hotmart, ligue de novo.':''):'';
+  const avisos=conexoes.filter(c=>c.erro).map(c=>`A última atualização da ${NOME[c.plataforma]} deu erro: ${c.erro}${c.status==='erro'?' Se você trocou a chave na '+NOME[c.plataforma]+', ligue de novo em "Ligar outra plataforma".':''}`);
+  const novas=conexoes.filter(c=>!c.ultima_sync&&!c.erro).map(c=>`Buscando suas vendas da ${NOME[c.plataforma]}. Na primeira vez pode levar alguns minutos; elas aparecem aqui sozinhas.`);
+  $('aviso').hidden=!(avisos.length||novas.length);$('avisoTx').textContent=[...avisos,...novas].join(' ');
+  if(novas.length){clearTimeout(espera);espera=setTimeout(iniciar,30000)}
   const j=await api('dados');D=j;
-  $('acct').textContent=`Hotmart de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
-  $('foot').innerHTML=`<p>Os números vêm direto da sua Hotmart, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que a Hotmart avisa uma venda nova.</p><p>Aviso de venda nova (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(hm.webhook)}</code></p>`;
+  const nomes=conexoes.map(c=>NOME[c.plataforma]).join(' e ');
+  $('acct').textContent=`${nomes} de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
+  const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
+  $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${wh}`;
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
   if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
   controls();render();
@@ -113,13 +145,36 @@ $('fCodigo').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,tr
   try{await api('entrar',{email:emailAtual,codigo:$('iCodigo').value});await iniciar()}catch(er){$('eCodigo').textContent=er.message}finally{ocupado(f,false)}};
 $('bVoltar').onclick=()=>tela('fEmail');
 $('fConectar').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eConectar').textContent='';
-  try{await api('conectar',{client_id:$('iCid').value,client_secret:$('iCsec').value,basic:$('iBasic').value});['iCid','iCsec','iBasic'].forEach(x=>$(x).value='');await iniciar()}
+  const dados=plat==='kiwify'?{plataforma:'kiwify',client_id:$('iKid').value,client_secret:$('iKsec').value,account_id:$('iKacc').value}:{plataforma:'hotmart',client_id:$('iCid').value,client_secret:$('iCsec').value,basic:$('iBasic').value};
+  try{await api('conectar',dados);['iCid','iCsec','iBasic','iKid','iKsec','iKacc'].forEach(x=>$(x).value='');toast(NOME[plat]+' ligada. Buscando as vendas…');await iniciar()}
   catch(er){$('eConectar').textContent=er.message}finally{ocupado(f,false)}};
+document.querySelectorAll('[data-plat]').forEach(b=>b.onclick=()=>escolher(b.dataset.plat));
+$('btnPlat').onclick=abrirConectar;$('bPainel').onclick=()=>tela(null);
 const sairJa=async()=>{try{await api('sair',{})}catch(e){}location.reload()};
 $('btnSair').onclick=sairJa;$('bSair2').onclick=sairJa;
 $('btnAtualizar').onclick=async()=>{try{await api('atualizar',{});toast('Pedido feito. Em até 10 minutos os números novos aparecem.')}catch(e){toast(e.message)}};
 iniciar().catch(e=>{$('heroH').textContent='Não consegui carregar os dados.'});'''
 src=src[:a]+loader+src[b:]
+troca=[
+ ("['h','Hotmart (taxas)','--hot']","['h','Taxas da plataforma','--hot']"),
+ ("let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',shown:100}","let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',pl:'all',shown:100}"),
+ ("return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&","return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&"),
+ ("const pname=id=>","const PLN={hotmart:'Hotmart',kiwify:'Kiwify'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];\nconst PL=()=>st.pl!=='all'?PLN[st.pl]:(plats().length===1?PLN[plats()[0]]:'Plataformas');\nconst pname=id=>"),
+ ("  $('fPer').innerHTML=","  const pls=plats();$('fPlat').innerHTML=pls.length>1?[['all','Todas as plataformas'],...pls.map(k=>[k,PLN[k]||k])].map(([k,l])=>`<button class=\"chip\" data-pl=\"${esc(k)}\" aria-pressed=\"${st.pl===k}\">${esc(l)}</button>`).join(''):'';\n  $('fPer').innerHTML="),
+ ('<div class="chips" id="fPer"','<div class="chips" id="fPlat" role="group" aria-label="Plataforma"></div>\n  <div class="chips" id="fPer"'),
+ ("dividido entre você, Hotmart, coprodutores e afiliados.","dividido entre você, taxas da plataforma, coprodutores e afiliados."),
+ ("box('Hotmart ficou com',","box((PL()==='Plataformas'?'Plataformas ficaram':PL()+' ficou')+' com',"),
+ ("{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprodutores'","{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprodutores'"),
+ ("{k:'dt',l:'Data',f:fdate},{k:'t',l:'Transação'}","{k:'dt',l:'Data',f:fdate},{k:'pl',l:'Plataforma',f:v=>esc(PLN[v]||v)},{k:'t',l:'Transação'}"),
+ ("{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprod.'","{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprod.'"),
+ ("já sem a taxa Hotmart, que foi","já sem a taxa da plataforma, que foi"),
+ ("não é um produto da Hotmart.","não é um produto da Hotmart nem da Kiwify."),
+ ("  const cur=e.target.closest('[data-cur]');","  const pl=e.target.closest('[data-pl]');if(pl){st.pl=pl.dataset.pl;st.shown=100;controls();render();return}\n  const cur=e.target.closest('[data-cur]');"),
+ ("${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length","${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length"),
+]
+for a,b in troca:
+    assert a in src,a
+    src=src.replace(a,b,1)
 src=src.replace('<meta name="robots" content="noindex">','<meta name="robots" content="noindex">\n<link rel="icon" href="/favicon.svg" type="image/svg+xml">',1)
 src=src.replace('<title>VendasView</title>','<title>VendasView · Painel</title>',1)
 open(RAIZ+'/public_html/app/index.html','w',encoding='utf-8').write(src)

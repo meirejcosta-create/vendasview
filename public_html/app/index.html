@@ -128,6 +128,7 @@ footer .word{font-size:19px}
 .gate .go{font:inherit;font-size:17px;font-weight:800;width:100%;margin-top:18px;padding:13px;border-radius:14px;border:0;background:var(--gold);color:#fff;cursor:pointer;min-height:50px}
 .gate .go[disabled]{opacity:.6;cursor:wait}
 .gate .link{all:unset;cursor:pointer;color:var(--goldtx);font-weight:700;font-size:14.5px;margin-top:14px;display:inline-block}
+.gate .link+.link{margin-left:18px}
 .gate .err{color:var(--hot);font-weight:700;font-size:14.5px;margin:12px 0 0;min-height:1em}
 .gate ol{padding-left:20px;margin:0 0 6px;font-size:15px}
 .gate ol li{margin:4px 0}
@@ -139,6 +140,10 @@ footer .word{font-size:19px}
 .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:6px;flex-wrap:wrap}
 .acts button{font:inherit;font-size:13.5px;font-weight:700;padding:6px 12px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--sunink) 35%,transparent);background:transparent;color:var(--sunink);cursor:pointer;min-height:36px}
 .acts button:hover{background:color-mix(in srgb,var(--panel) 50%,transparent)}
+.gate .tabs{display:flex;gap:8px;margin:4px 0 14px}
+.gate .tabs button{flex:1;font:inherit;font-size:15.5px;font-weight:800;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:46px}
+.gate .tabs button[aria-pressed="true"]{border-color:var(--gold);background:var(--tint);color:var(--goldtx)}
+.gate .ligada{font-size:14px;color:var(--soft);margin:0 0 10px}
 .alert{background:color-mix(in srgb,var(--hot) 12%,var(--panel));border:1px solid var(--hot);border-radius:14px;padding:12px 16px;margin:18px 0 0;font-weight:600}
 </style>
 
@@ -157,7 +162,7 @@ footer .word{font-size:19px}
 <div class="top">
   <div class="wrap nav">
     <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><div><div class="word">Vendas<span>View</span></div><div class="tag">Veja quanto cada venda deixa no seu bolso</div></div></div>
-    <div><div class="acct" id="acct">Produtor Hotmart</div><div class="acts"><button id="btnAtualizar" type="button">Atualizar agora</button><button id="btnSair" type="button">Sair</button></div></div>
+    <div><div class="acct" id="acct">Seu painel</div><div class="acts"><button id="btnPlat" type="button">Ligar outra plataforma</button><button id="btnAtualizar" type="button">Atualizar agora</button><button id="btnSair" type="button">Sair</button></div></div>
   </div>
   <div class="wrap hero">
     <div><h1 id="heroH">Carregando suas vendas…</h1><p id="heroP"></p></div>
@@ -173,6 +178,7 @@ footer .word{font-size:19px}
 <div class="bar"><div class="wrap">
   <select id="fProd" aria-label="Produto"></select>
   <select id="fCo" aria-label="Coprodutor"></select>
+  <div class="chips" id="fPlat" role="group" aria-label="Plataforma"></div>
   <div class="chips" id="fPer" role="group" aria-label="Período"></div>
   <div class="chips" id="fCur" role="group" aria-label="Moeda"></div>
   <div class="scope" id="scope"></div>
@@ -206,7 +212,7 @@ footer .word{font-size:19px}
   </section>
 
   <section>
-    <div class="head"><div><h2>Coprodutores por produto</h2><p class="note">Percentual = parte da venda, já sem a taxa Hotmart, que foi para cada coprodutor. Dois percentuais significam que o acordo mudou no período. "Sua empresa" marca contas suas.</p></div><button class="copy" data-t="tCo">Copiar tabela</button></div>
+    <div class="head"><div><h2>Coprodutores por produto</h2><p class="note">Percentual = parte da venda, já sem a taxa da plataforma, que foi para cada coprodutor. Dois percentuais significam que o acordo mudou no período. "Sua empresa" marca contas suas.</p></div><button class="copy" data-t="tCo">Copiar tabela</button></div>
     <div class="tw"><table id="tCo"></table></div>
   </section>
 
@@ -235,7 +241,7 @@ footer .word{font-size:19px}
 <footer><div class="wrap">
   <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></div>
   <div id="foot"></div>
-  <p>VendasView é uma ferramenta independente para produtores e não é um produto da Hotmart.</p>
+  <p>VendasView é uma ferramenta independente para produtores e não é um produto da Hotmart nem da Kiwify.</p>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
 <div class="gate" id="gate" hidden><div class="box">
@@ -258,24 +264,39 @@ footer .word{font-size:19px}
     <button class="link" type="button" id="bVoltar">Usar outro e-mail ou pedir novo código</button>
   </form>
   <form id="fConectar" hidden>
-    <h1>Ligar sua Hotmart</h1>
-    <p>O VendasView só <b>lê</b> suas vendas. Ele não muda nada na sua conta. Você faz isso uma vez só.</p>
+    <h1 id="hConectar">Ligar sua plataforma de vendas</h1>
+    <p>O VendasView só <b>lê</b> suas vendas. Ele não muda nada na sua conta. Você faz isso uma vez só para cada plataforma.</p>
+    <p class="ligada" id="pLigadas" hidden></p>
+    <div class="tabs" role="group" aria-label="Plataforma"><button type="button" data-plat="hotmart" aria-pressed="true">Hotmart</button><button type="button" data-plat="kiwify" aria-pressed="false">Kiwify</button></div>
+    <div id="gHotmart">
     <ol>
       <li>Abra a <a href="https://app.hotmart.com/tools/credentials" target="_blank" rel="noopener">página de Credenciais da Hotmart</a> (Ferramentas, Credenciais Hotmart).</li>
       <li>Clique em <b>Criar credencial</b>, escolha <b>API Hotmart</b> e dê o nome VendasView.</li>
       <li>Copie os três códigos que aparecem e cole aqui embaixo.</li>
     </ol>
-    <label for="iCid">Client ID</label><input id="iCid" autocomplete="off" spellcheck="false" required>
-    <label for="iCsec">Client Secret</label><input id="iCsec" autocomplete="off" spellcheck="false" required>
-    <label for="iBasic">Basic</label><input id="iBasic" autocomplete="off" spellcheck="false" required>
+    <label for="iCid">Client ID</label><input id="iCid" autocomplete="off" spellcheck="false">
+    <label for="iCsec">Client Secret</label><input id="iCsec" autocomplete="off" spellcheck="false">
+    <label for="iBasic">Basic</label><input id="iBasic" autocomplete="off" spellcheck="false">
+    </div>
+    <div id="gKiwify" hidden>
+    <ol>
+      <li>Entre no <a href="https://dashboard.kiwify.com.br" target="_blank" rel="noopener">painel da Kiwify</a> e abra <b>Apps</b>, depois <b>API</b>.</li>
+      <li>Clique em <b>Criar API Key</b> e dê o nome VendasView.</li>
+      <li>Copie o Client ID, o Client Secret e o Account ID (fica no mesmo lugar) e cole aqui embaixo.</li>
+    </ol>
+    <label for="iKid">Client ID</label><input id="iKid" autocomplete="off" spellcheck="false">
+    <label for="iKsec">Client Secret</label><input id="iKsec" autocomplete="off" spellcheck="false">
+    <label for="iKacc">Account ID</label><input id="iKacc" autocomplete="off" spellcheck="false">
+    </div>
     <p class="hint">Os códigos ficam guardados criptografados e nunca aparecem de novo na tela.</p>
-    <button class="go" type="submit">Ligar Hotmart</button>
+    <button class="go" type="submit" id="bLigar">Ligar Hotmart</button>
     <p class="err" id="eConectar" role="alert"></p>
+    <button class="link" type="button" id="bPainel" hidden>Voltar ao painel</button>
     <button class="link" type="button" id="bSair2">Sair</button>
   </form>
   <div id="fEspera" hidden>
     <h1>Buscando suas vendas</h1>
-    <p>Na primeira vez o VendasView busca os últimos 13 meses na Hotmart. Isso pode levar alguns minutos. Pode deixar esta página aberta ou voltar depois.</p>
+    <p>Na primeira vez o VendasView busca os últimos 13 meses de vendas. Isso pode levar alguns minutos. Pode deixar esta página aberta ou voltar depois.</p>
     <div class="wait"><span class="spin" aria-hidden="true"></span><span id="tEspera">Conectado. Começando a busca…</span></div>
     <p class="err" id="eEspera" role="alert"></p>
   </div>
@@ -287,8 +308,8 @@ footer .word{font-size:19px}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
-const CAT=[['v','Você recebeu','--you'],['h','Hotmart (taxas)','--hot'],['c','Coprodutores','--co'],['a','Afiliados','--af']];
-let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',shown:100},sortBy={};
+const CAT=[['v','Você recebeu','--you'],['h','Taxas da plataforma','--hot'],['c','Coprodutores','--co'],['a','Afiliados','--af']];
+let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',pl:'all',shown:100},sortBy={};
 const sym=c=>c==='USD'?'US$\u00a0':c==='EUR'?'€\u00a0':'R$\u00a0';
 const money=(v,c)=>sym(c)+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const mshort=v=>v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toLocaleString('pt-BR');
@@ -300,8 +321,10 @@ const PER=[['mes','Este mês'],['30d','30 dias'],['3m','3 meses'],['6m','6 meses
 function since(){const end=new Date(D.meta.fim+'T23:59:59');const d=new Date(end);
   if(st.per==='mes')return D.meta.fim.slice(0,7)+'-01';
   const n={'30d':30,'3m':91,'6m':182,'12m':366}[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}
-function sel(prodOnly){const s=since();return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(prodOnly===false||((st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)))))}
+function sel(prodOnly){const s=since();return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&(prodOnly===false||((st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)))))}
 function sum(arr){const t={n:arr.length,b:0,v:0,h:0,c:0,a:0,own:0};arr.forEach(x=>{t.b+=x.b;t.v+=x.v;t.h+=x.h;t.c+=x.c;t.a+=x.a;x.cp.forEach(z=>{if(z[3])t.own+=z[1]})});return t}
+const PLN={hotmart:'Hotmart',kiwify:'Kiwify'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];
+const PL=()=>st.pl!=='all'?PLN[st.pl]:(plats().length===1?PLN[plats()[0]]:'Plataformas');
 const pname=id=>(D.nomes[id]||('Produto '+id));
 
 function controls(){
@@ -311,6 +334,7 @@ function controls(){
   const cos=[...new Set(D.vendas.flatMap(x=>x.cp.map(z=>z[0])))].sort((a,b)=>a.localeCompare(b,'pt'));
   $('fCo').innerHTML='<option value="">Todos os coprodutores</option>'+cos.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('');
   $('fCo').value=st.co;
+  const pls=plats();$('fPlat').innerHTML=pls.length>1?[['all','Todas as plataformas'],...pls.map(k=>[k,PLN[k]||k])].map(([k,l])=>`<button class="chip" data-pl="${esc(k)}" aria-pressed="${st.pl===k}">${esc(l)}</button>`).join(''):'';
   $('fPer').innerHTML=PER.map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${st.per===k}">${l}</button>`).join('');
   const curs=[...new Set(D.vendas.map(x=>x.m))];
   $('fCur').innerHTML=curs.length>1?curs.map(c=>`<button class="chip" data-cur="${esc(c)}" aria-pressed="${st.cur===c}">${c==='BRL'?'Reais (R$)':c==='USD'?'Dólar (US$)':esc(c)}</button>`).join(''):'';
@@ -320,7 +344,7 @@ function hero(t){
   $('heroH').innerHTML=t.b?`Você ficou com <em>${esc(mbig(t.v,c))}</em> de ${esc(mbig(t.b,c))} vendidos`:'Nenhuma venda neste filtro';
   $('heroP').textContent=t.b?`${pct(t.v/t.b)} do que entrou ficou com você ${per==='este mês'?'neste mês':'nos últimos '+per}.${t.own?` Somando suas empresas coprodutoras, foram ${mbig(t.v+t.own,c)}.`:''}`:'Escolha outro período, produto ou moeda.';
   $('splitTitle').textContent=t.b?`Para onde foram os ${money(t.b,c)} vendidos`:'Para onde foi o dinheiro vendido';
-  $('splitSub').textContent=t.b?`Tudo o que foi vendido de ${fdate(since())} a ${fdate(D.meta.fim)}, dividido entre você, Hotmart, coprodutores e afiliados.`:'';
+  $('splitSub').textContent=t.b?`Tudo o que foi vendido de ${fdate(since())} a ${fdate(D.meta.fim)}, dividido entre você, taxas da plataforma, coprodutores e afiliados.`:'';
   const parts=CAT.map(([k,l,col])=>({l,col,v:t[k],p:t.b?t[k]/t.b:0}));
   $('split').innerHTML=t.b?parts.filter(x=>x.p>0).map(x=>`<div title="${x.l}" style="width:${x.p*100}%;background:var(${x.col})">${x.p>=.2?esc(mbig(x.v,c)):x.p>=.07?Math.round(x.p*100)+'%':''}</div>`).join(''):'<div style="width:100%;background:var(--rest)"></div>';
   $('legend').innerHTML=parts.map(x=>`<div style="border-color:var(${x.col})"><span>${x.l}</span><b>${money(x.v,c)}</b><em>${pct(x.p)} do total</em><em>${sym(c)+(x.p*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} a cada ${sym(c)}100</em></div>`).join('');
@@ -331,7 +355,7 @@ function kpis(t){
   $('kpis').innerHTML=box('Vendas',t.n.toLocaleString('pt-BR'),'transações aprovadas')+
    box('Faturamento bruto',money(t.b,c),'base das taxas e comissões','--ink')+
    box('Você recebeu',money(t.v,c),pct(t.v/t.b)+' do bruto','--you')+
-   box('Hotmart ficou com',money(t.h,c),pct(t.h/t.b)+' do bruto','--hot')+
+   box((PL()==='Plataformas'?'Plataformas ficaram':PL()+' ficou')+' com',money(t.h,c),pct(t.h/t.b)+' do bruto','--hot')+
    box('Coprodutores',money(t.c,c),pct(t.c/t.b)+' do bruto'+(t.own?` · ${money(t.own,c)} para suas empresas`:''),'--co')+
    box('Afiliados',money(t.a,c),pct(t.a/t.b)+' do bruto','--af');
 }
@@ -368,14 +392,14 @@ function table(id,cols,rows,opts={}){
 function render(){
   const arr=sel(),c=st.cur,M=v=>money(v,c);const t=sum(arr);
   const pn=st.p==='all'?'todos os produtos':pname(st.p);
-  $('scope').innerHTML=`Mostrando <b>${esc(pn)}</b>${st.co?` com o coprodutor <b>${esc(st.co)}</b>`:''} · ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length.toLocaleString('pt-BR')} vendas em ${c==='BRL'?'reais':c==='USD'?'dólar':esc(c)}${st.p!=='all'||st.co?' · <a href="#" id="clr">ver tudo</a>':''}`;
+  $('scope').innerHTML=`Mostrando <b>${esc(pn)}</b>${st.co?` com o coprodutor <b>${esc(st.co)}</b>`:''} · ${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length.toLocaleString('pt-BR')} vendas em ${c==='BRL'?'reais':c==='USD'?'dólar':esc(c)}${st.p!=='all'||st.co?' · <a href="#" id="clr">ver tudo</a>':''}`;
   const clr=$('clr');if(clr)clr.onclick=e=>{e.preventDefault();st.p='all';st.co='';$('fProd').value='all';$('fCo').value='';render()};
   hero(t);kpis(t);chart(arr);
   if(st.co){let g=0,ps={};arr.forEach(x=>x.cp.forEach(z=>{if(z[0]===st.co){g+=z[1];ps[x.p]=1}}));
     $('kpis').insertAdjacentHTML('afterbegin',`<div class="k big"><span>${esc(st.co)} ganhou</span><strong>${money(g,c)}</strong><small>em ${arr.length.toLocaleString('pt-BR')} vendas de ${Object.keys(ps).length} produto(s) no período. Os números da página são dessas vendas.</small></div>`)}
   const bp={};arr.forEach(x=>{const o=bp[x.p]=bp[x.p]||{_p:x.p,nome:pname(x.p),n:0,b:0,v:0,h:0,c:0,a:0};o.n++;o.b+=x.b;o.v+=x.v;o.h+=x.h;o.c+=x.c;o.a+=x.a});
   Object.values(bp).forEach(o=>o.pv=o.b?o.v/o.b:0);
-  table('tProd',[{k:'nome',l:'Produto'},{k:'n',l:'Vendas',n:1},{k:'b',l:'Bruto',n:1,f:M},{k:'v',l:'Você recebeu',n:1,f:M,cls:'you'},{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprodutores',n:1,f:M},{k:'a',l:'Afiliados',n:1,f:M},{k:'pv',l:'Fica com você',n:1,f:pct}],
+  table('tProd',[{k:'nome',l:'Produto'},{k:'n',l:'Vendas',n:1},{k:'b',l:'Bruto',n:1,f:M},{k:'v',l:'Você recebeu',n:1,f:M,cls:'you'},{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprodutores',n:1,f:M},{k:'a',l:'Afiliados',n:1,f:M},{k:'pv',l:'Fica com você',n:1,f:pct}],
     Object.values(bp),{sort:['v',-1],click:1,foot:{nome:'Total',n:t.n,b:M(t.b),v:M(t.v),h:M(t.h),c:M(t.c),a:M(t.a),pv:pct(t.v/t.b)}});
   const bc={};arr.forEach(x=>x.cp.forEach(([nm,val,pc,own])=>{const k=nm+'|'+x.p;const o=bc[k]=bc[k]||{nome:nm,prod:pname(x.p),n:0,pg:0,pcs:{},own:own};o.n++;o.pg+=val;if(pc!=null)o.pcs[pc]=1}));
   const bt={};arr.forEach(x=>x.cp.forEach(([nm,val,pc,own])=>{if(st.co&&nm!==st.co)return;const o=bt[nm]=bt[nm]||{nome:nm,_co:nm,own,n:0,pg:0,ps:{}};o.n++;o.pg+=val;o.ps[x.p]=1}));
@@ -394,7 +418,7 @@ function render(){
   $('catNote').textContent=`Os ${D.produtos.length} produtos em que você é produtora, com preço, situação e coprodutores. Vendas e valores seguem o período e a moeda escolhidos.`;
   table('tMine',[{k:'produto',l:'Produto'},{k:'dono',l:'Produtor(a)'},{k:'pc',l:'Sua parte'},{k:'desde',l:'Desde'},{k:'ate',l:'Até'},{k:'status',l:'Situação'}],D.souCoprodutora||[],{empty:'Nenhuma coprodução encontrada.'});
   const sv=arr.map(x=>({...x,nome:pname(x.p),dt:x.d,cps:x.cp.map(z=>z[0]).join(', ')}));
-  table('tSales',[{k:'dt',l:'Data',f:fdate},{k:'t',l:'Transação'},{k:'nome',l:'Produto'},{k:'o',l:'Oferta'},{k:'b',l:'Bruto',n:1,f:M},{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprod.',n:1,f:M},{k:'a',l:'Afiliado',n:1,f:M},{k:'v',l:'Você',n:1,f:M,cls:'you'},{k:'cps',l:'Coprodutores'},{k:'af',l:'Afiliado (nome)'}],
+  table('tSales',[{k:'dt',l:'Data',f:fdate},{k:'pl',l:'Plataforma',f:v=>esc(PLN[v]||v)},{k:'t',l:'Transação'},{k:'nome',l:'Produto'},{k:'o',l:'Oferta'},{k:'b',l:'Bruto',n:1,f:M},{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprod.',n:1,f:M},{k:'a',l:'Afiliado',n:1,f:M},{k:'v',l:'Você',n:1,f:M,cls:'you'},{k:'cps',l:'Coprodutores'},{k:'af',l:'Afiliado (nome)'}],
     sv,{sort:['dt',-1],limit:st.shown});
   $('salesNote').textContent=`${sv.length.toLocaleString('pt-BR')} vendas no filtro${sv.length>st.shown?`, mostrando as ${st.shown} mais recentes`:''}. "Copiar tabela" copia todas.`;
   $('moreBtn').hidden=sv.length<=st.shown;
@@ -404,6 +428,7 @@ function toTSV(id){const {cols,rows}=$(id)._data;const plain=v=>typeof v==='numb
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2200)}
 document.addEventListener('click',async e=>{
   const per=e.target.closest('[data-per]');if(per){st.per=per.dataset.per;st.shown=100;controls();render();return}
+  const pl=e.target.closest('[data-pl]');if(pl){st.pl=pl.dataset.pl;st.shown=100;controls();render();return}
   const cur=e.target.closest('[data-cur]');if(cur){st.cur=cur.dataset.cur;controls();render();return}
   const th=e.target.closest('th[data-k]');if(th){const id=th.dataset.tid,k=th.dataset.k;const o=sortBy[id];sortBy[id]=[k,o&&o[0]===k?-o[1]:-1];render();return}
   const trc=e.target.closest('[data-co]');if(trc){st.co=trc.dataset.co;$('fCo').value=st.co;st.shown=100;render();window.scrollTo({top:0,behavior:'smooth'});return}
@@ -418,16 +443,28 @@ const api=async(acao,dados)=>{const r=await fetch('api.php?acao='+acao,dados===u
 const tela=id=>{$('gate').hidden=!id;['fEmail','fCodigo','fConectar','fEspera'].forEach(x=>$(x).hidden=x!==id);if(id){const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),50)}};
 const ocupado=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 let emailAtual='',espera=null;
+const NOME={hotmart:'Hotmart',kiwify:'Kiwify'};
+let conexoes=[],plat='hotmart';
+const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plat===k));$('gHotmart').hidden=k!=='hotmart';$('gKiwify').hidden=k!=='kiwify';$('bLigar').textContent='Ligar '+NOME[k];$('eConectar').textContent='';
+  const ja=conexoes.find(c=>c.plataforma===k);$('hConectar').textContent=ja?`Trocar a chave da ${NOME[k]}`:'Ligar sua plataforma de vendas'};
+const abrirConectar=()=>{const ligadas=conexoes.map(c=>NOME[c.plataforma]||c.plataforma);
+  $('pLigadas').hidden=!ligadas.length;$('pLigadas').textContent=ligadas.length?'Já ligada: '+ligadas.join(' e ')+'.':'';
+  $('bPainel').hidden=!conexoes.length;const tem=k=>conexoes.some(c=>c.plataforma===k);escolher(tem('hotmart')&&!tem('kiwify')?'kiwify':'hotmart');tela('fConectar')};
 async function iniciar(){
   let eu;try{eu=await api('eu')}catch(e){if(e.status===401){tela('fEmail');return}$('heroH').textContent=e.message;return}
-  const hm=eu.conexoes.find(c=>c.plataforma==='hotmart');
-  if(!hm){tela('fConectar');return}
-  if(hm.sincronizando&&!hm.ultima_sync){tela('fEspera');if(hm.erro)$('eEspera').textContent=hm.erro;clearTimeout(espera);espera=setTimeout(iniciar,20000);return}
+  conexoes=eu.conexoes;
+  if(!conexoes.length){abrirConectar();return}
+  if(!conexoes.some(c=>c.ultima_sync)){tela('fEspera');const er=conexoes.find(c=>c.erro);$('eEspera').textContent=er?er.erro:'';clearTimeout(espera);espera=setTimeout(iniciar,20000);return}
   tela(null);
-  $('aviso').hidden=!hm.erro;$('avisoTx').textContent=hm.erro?'A última atualização da Hotmart deu erro: '+hm.erro+(hm.status==='erro'?' Se você trocou as credenciais na Hotmart, ligue de novo.':''):'';
+  const avisos=conexoes.filter(c=>c.erro).map(c=>`A última atualização da ${NOME[c.plataforma]} deu erro: ${c.erro}${c.status==='erro'?' Se você trocou a chave na '+NOME[c.plataforma]+', ligue de novo em "Ligar outra plataforma".':''}`);
+  const novas=conexoes.filter(c=>!c.ultima_sync&&!c.erro).map(c=>`Buscando suas vendas da ${NOME[c.plataforma]}. Na primeira vez pode levar alguns minutos; elas aparecem aqui sozinhas.`);
+  $('aviso').hidden=!(avisos.length||novas.length);$('avisoTx').textContent=[...avisos,...novas].join(' ');
+  if(novas.length){clearTimeout(espera);espera=setTimeout(iniciar,30000)}
   const j=await api('dados');D=j;
-  $('acct').textContent=`Hotmart de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
-  $('foot').innerHTML=`<p>Os números vêm direto da sua Hotmart, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que a Hotmart avisa uma venda nova.</p><p>Aviso de venda nova (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(hm.webhook)}</code></p>`;
+  const nomes=conexoes.map(c=>NOME[c.plataforma]).join(' e ');
+  $('acct').textContent=`${nomes} de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado ${D.meta.atualizado}`;
+  const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
+  $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${wh}`;
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
   if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
   controls();render();
@@ -439,8 +476,11 @@ $('fCodigo').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,tr
   try{await api('entrar',{email:emailAtual,codigo:$('iCodigo').value});await iniciar()}catch(er){$('eCodigo').textContent=er.message}finally{ocupado(f,false)}};
 $('bVoltar').onclick=()=>tela('fEmail');
 $('fConectar').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eConectar').textContent='';
-  try{await api('conectar',{client_id:$('iCid').value,client_secret:$('iCsec').value,basic:$('iBasic').value});['iCid','iCsec','iBasic'].forEach(x=>$(x).value='');await iniciar()}
+  const dados=plat==='kiwify'?{plataforma:'kiwify',client_id:$('iKid').value,client_secret:$('iKsec').value,account_id:$('iKacc').value}:{plataforma:'hotmart',client_id:$('iCid').value,client_secret:$('iCsec').value,basic:$('iBasic').value};
+  try{await api('conectar',dados);['iCid','iCsec','iBasic','iKid','iKsec','iKacc'].forEach(x=>$(x).value='');toast(NOME[plat]+' ligada. Buscando as vendas…');await iniciar()}
   catch(er){$('eConectar').textContent=er.message}finally{ocupado(f,false)}};
+document.querySelectorAll('[data-plat]').forEach(b=>b.onclick=()=>escolher(b.dataset.plat));
+$('btnPlat').onclick=abrirConectar;$('bPainel').onclick=()=>tela(null);
 const sairJa=async()=>{try{await api('sair',{})}catch(e){}location.reload()};
 $('btnSair').onclick=sairJa;$('bSair2').onclick=sairJa;
 $('btnAtualizar').onclick=async()=>{try{await api('atualizar',{});toast('Pedido feito. Em até 10 minutos os números novos aparecem.')}catch(e){toast(e.message)}};
