@@ -16,7 +16,11 @@ return [
         // ['email' => 'pessoa@exemplo.com', 'nome' => 'Nome'],
     ],
 
-    // Remetente dos códigos de acesso
+    // Envio dos códigos pela Hostinger Mail API (recomendado). Token criado para UMA caixa só.
+    'mail_api_token' => '',
+    'mail_api_caixa' => '', // resourceId da caixa, ex.: AC1a2b3c...
+
+    // Remetente se não houver Mail API (mail() do PHP; pode cair no spam)
     'email_de' => 'VendasView <nao-responda@vendasview.com>',
 
     // Endereço público do app (sem barra no fim)

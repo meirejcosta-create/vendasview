@@ -194,6 +194,16 @@ function enviar_email(string $para, string $assunto, string $texto): void
         file_put_contents($arq, json_encode(['para' => $para, 'assunto' => $assunto, 'texto' => $texto]) . "\n", FILE_APPEND);
         return;
     }
+    if ($tok = cfg('mail_api_token')) { // Hostinger Mail API (entrega confiável, com SPF/DKIM do domínio)
+        $base = cfg('mail_api_base') ?: 'https://api.mail.hostinger.com';
+        [$code] = http_json('POST', $base . '/api/v1/mailboxes/' . rawurlencode((string)cfg('mail_api_caixa')) . '/send', [
+            'Authorization: Bearer ' . $tok, 'Content-Type: application/json',
+        ], json_encode(['to' => [$para], 'displayName' => 'VendasView', 'subject' => $assunto, 'text' => $texto], JSON_UNESCAPED_UNICODE));
+        if ($code !== 204 && $code !== 200 && $code !== 202) {
+            throw new RuntimeException('Mail API respondeu ' . $code);
+        }
+        return;
+    }
     $de = (string)cfg('email_de');
     $cab = "From: $de\r\nContent-Type: text/plain; charset=UTF-8\r\nMIME-Version: 1.0";
     $assunto = '=?UTF-8?B?' . base64_encode($assunto) . '?=';

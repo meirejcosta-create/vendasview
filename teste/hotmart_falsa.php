@@ -4,6 +4,15 @@ $u = parse_url($_SERVER['REQUEST_URI']);
 parse_str($u['query'] ?? '', $q);
 header('Content-Type: application/json');
 $EU = 'UCODE-EU'; $SOCIA = 'UCODE-SOCIA'; $OUTRO = 'UCODE-OUTRO';
+if (preg_match('#^/api/v1/mailboxes/([^/]+)/send$#', $u['path'], $m)) { // Mail API falsa
+    $j = json_decode(file_get_contents('php://input'), true);
+    $ok = ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Bearer mt-1' && $m[1] === 'ACteste' && !empty($j['to']);
+    if ($ok) {
+        file_put_contents(__DIR__ . '/tmp/emails.jsonl', json_encode(['para' => $j['to'][0], 'assunto' => $j['subject'], 'texto' => $j['text']]) . "\n", FILE_APPEND);
+    }
+    http_response_code($ok ? 204 : 401);
+    exit;
+}
 if ($u['path'] === '/security/oauth/token') {
     $ok = ($q['client_id'] ?? '') === 'cid-certo' && ($q['client_secret'] ?? '') === 'sec-certo'
         && ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Basic YmFzaWMtY2VydG8=';

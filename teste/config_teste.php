@@ -7,7 +7,7 @@ return [
     'email_de' => 'VendasView <nao-responda@exemplo.com>',
     'url_app' => 'http://127.0.0.1:8781/app',
     'fuso' => 'America/Sao_Paulo',
-    'emails_em_arquivo' => $tmp . '/emails.jsonl',
+    'mail_api_token' => 'mt-1', 'mail_api_caixa' => 'ACteste', 'mail_api_base' => 'http://127.0.0.1:8782',
     'hotmart_auth' => 'http://127.0.0.1:8782',
     'hotmart_api' => 'http://127.0.0.1:8782',
 ];
