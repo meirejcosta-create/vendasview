@@ -21,7 +21,7 @@ A sincronização roda a cada 15 segundos (no servidor real, 10 minutos).
     php teste/ambiente/simular_compra.php PURCHASE_REFUNDED ana@exemplo.com
 Depois tente entrar com ana@exemplo.com e veja o resultado em caixa.sh.
 
-## Testes automáticos (106 verificações)
+## Testes automáticos (120 verificações)
     NODE_PATH=$(npm root -g) bash teste/rodar.sh
 
 ## O que fica de fora
