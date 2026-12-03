@@ -117,7 +117,7 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
   </form>
   <form id="fQuem" hidden>
     <h1>Qual destes nomes é você?</h1>
-    <p>Nas suas vendas aparecem você e seus sócios, como produtor ou coprodutor. Toque no seu nome para o VendasView saber qual parte de cada venda é sua.</p>
+    <p>Nas suas vendas aparecem os nomes de quem é produtor ou coprodutor, incluindo o seu. Toque no seu nome para o VendasView saber qual parte de cada venda é sua.</p>
     <p class="hint" id="pTroca" hidden>Ao trocar, o VendasView refaz as contas de todas as vendas já gravadas com o novo nome. Os valores de "quanto ficou com você" vão mudar.</p>
     <div class="quem" id="lQuem" role="radiogroup" aria-label="Seu nome nas vendas"></div>
     <button class="go" type="submit" id="bQuem">Sim, sou eu</button>
@@ -211,26 +211,7 @@ $('btnSair').onclick=sairJa;$('bSair2').onclick=sairJa;
 $('btnAtualizar').onclick=async()=>{try{await api('atualizar',{});toast('Pedido feito. Em até 10 minutos os números novos aparecem.')}catch(e){toast(e.message)}};
 iniciar().catch(e=>{$('heroH').textContent='Não consegui carregar os dados.'});'''
 src=src[:a]+loader+src[b:]
-troca=[
- ("['h','Hotmart (taxas)','--hot']","['h','Taxas da plataforma','--hot']"),
- ("let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',shown:100}","let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',pl:'all',shown:100}"),
- ("return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&","return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&"),
- ("const pname=id=>","const PLN={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];\nconst PL=()=>st.pl!=='all'?PLN[st.pl]:(plats().length===1?PLN[plats()[0]]:'Plataformas');\nconst pname=id=>"),
- ("  $('fPer').innerHTML=","  const pls=plats();$('fPlat').innerHTML=pls.length>1?[['all','Todas as plataformas'],...pls.map(k=>[k,PLN[k]||k])].map(([k,l])=>`<button class=\"chip\" data-pl=\"${esc(k)}\" aria-pressed=\"${st.pl===k}\">${esc(l)}</button>`).join(''):'';\n  $('fPer').innerHTML="),
- ('<div class="chips" id="fPer"','<div class="chips" id="fPlat" role="group" aria-label="Plataforma"></div>\n  <div class="chips" id="fPer"'),
- ("dividido entre você, Hotmart, coprodutores e afiliados.","dividido entre você, taxas da plataforma, coprodutores e afiliados."),
- ("box('Hotmart ficou com',","box((PL()==='Plataformas'?'Plataformas ficaram':PL()+' ficou')+' com',"),
- ("{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprodutores'","{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprodutores'"),
- ("{k:'dt',l:'Data',f:fdate},{k:'t',l:'Transação'}","{k:'dt',l:'Data',f:fdate},{k:'pl',l:'Plataforma',f:v=>esc(PLN[v]||v)},{k:'t',l:'Transação'}"),
- ("{k:'h',l:'Hotmart',n:1,f:M},{k:'c',l:'Coprod.'","{k:'h',l:'Taxas',n:1,f:M},{k:'c',l:'Coprod.'"),
- ("já sem a taxa Hotmart, que foi","já sem a taxa da plataforma, que foi"),
- ("não é um produto da Hotmart.","não é um produto da Hotmart, da Kiwify nem da Eduzz."),
- ("  const cur=e.target.closest('[data-cur]');","  const pl=e.target.closest('[data-pl]');if(pl){st.pl=pl.dataset.pl;st.shown=100;controls();render();return}\n  const cur=e.target.closest('[data-cur]');"),
- ("${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length","${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length"),
-]
-for a,b in troca:
-    assert a in src,a
-    src=src.replace(a,b,1)
+# O filtro de plataforma e os rótulos "Taxas" já vêm do painel de demonstração (03/12).
 
 
 # ---- Tela de ligar a Hotmart: textos do copy-base seção 22 (Offer & Lead Gen Strategist + Content Creator) e ilustrações ----

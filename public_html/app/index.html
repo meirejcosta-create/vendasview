@@ -246,7 +246,7 @@ footer .word{font-size:19px}
   </section>
 
   <section>
-    <div class="head"><div><h2>Afiliados: quanto você pagou</h2><p class="note">Vendas feitas pelo link de um afiliado.</p></div><button class="copy" data-t="tAf">Copiar tabela</button></div>
+    <div class="head"><div><h2>Afiliados: quanto cada um recebeu</h2><p class="note">Vendas feitas pelo link de um afiliado. A plataforma paga cada um direto.</p></div><button class="copy" data-t="tAf">Copiar tabela</button></div>
     <div class="tw"><table id="tAf"></table></div>
   </section>
 
@@ -323,7 +323,7 @@ footer .word{font-size:19px}
   </form>
   <form id="fQuem" hidden>
     <h1>Qual destes nomes é você?</h1>
-    <p>Nas suas vendas aparecem você e seus sócios, como produtor ou coprodutor. Toque no seu nome para o VendasView saber qual parte de cada venda é sua.</p>
+    <p>Nas suas vendas aparecem os nomes de quem é produtor ou coprodutor, incluindo o seu. Toque no seu nome para o VendasView saber qual parte de cada venda é sua.</p>
     <p class="hint" id="pTroca" hidden>Ao trocar, o VendasView refaz as contas de todas as vendas já gravadas com o novo nome. Os valores de "quanto ficou com você" vão mudar.</p>
     <div class="quem" id="lQuem" role="radiogroup" aria-label="Seu nome nas vendas"></div>
     <button class="go" type="submit" id="bQuem">Sim, sou eu</button>
@@ -408,7 +408,7 @@ function chart(arr){
   const keys=[];const a=new Date(since()+'T12:00:00');a.setDate(1);const e=new Date(D.meta.fim+'T12:00:00');
   while(a<=e){keys.push(a.toISOString().slice(0,7));a.setMonth(a.getMonth()+1)}
   const draw=()=>{const W=s.clientWidth,H=s.clientHeight;const L=16,R=16,T=26,B=28;
-    const mx=Math.max(1,...keys.map(k=>(m[k]||{}).b||0));const cw=(W-L-R)/keys.length;const bw=Math.min(56,cw*.7);
+    const mx=Math.max(1,...keys.map(k=>(m[k]||{}).b||0));const cw=(W-L-R)/keys.length;const bw=Math.max(0,Math.min(56,cw*.7));
     let g='',lab=0;const stp=cw>=34?1:Math.ceil(50/cw);const y=v=>T+(H-T-B)*(1-v/mx);
     g+=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="var(--line)"/>`;
     keys.forEach((k,i)=>{const o=m[k]||{b:0,v:0};const x=L+cw*i+(cw-bw)/2;
@@ -451,10 +451,10 @@ function render(){
   rank(tot);
   table('tCoTot',[{k:'nome',l:'Coprodutor',f:(v,o)=>esc(v)+(o.own?' <span class="pill">sua empresa</span>':'')},{k:'np',l:'Produtos',n:1},{k:'n',l:'Vendas',n:1},{k:'pm',l:'Média por venda',n:1,f:M},{k:'pg',l:'Ganhou no período',n:1,f:M,cls:'you'}],tot,{sort:['pg',-1],click:2,empty:'Nenhum coprodutor recebeu neste período.',foot:{nome:'Total',pg:M(tot.reduce((s,o)=>s+o.pg,0))}});
   const co=Object.values(bc).filter(o=>!st.co||o.nome===st.co).map(o=>({...o,pc:Object.keys(o.pcs).map(Number).sort((a,b)=>a-b).map(p=>p.toLocaleString('pt-BR',{maximumFractionDigits:1})+'%').join(' ou ')}));
-  table('tCo',[{k:'nome',l:'Coprodutor',f:(v,o)=>esc(v)+(o.own?' <span class="pill">sua empresa</span>':'')},{k:'prod',l:'Produto'},{k:'pc',l:'Percentual'},{k:'n',l:'Vendas',n:1},{k:'pg',l:'Você pagou',n:1,f:M}],co,{sort:['pg',-1],empty:'Nenhum coprodutor recebeu neste período.',foot:{nome:'Total',pg:M(co.reduce((s,o)=>s+o.pg,0))}});
+  table('tCo',[{k:'nome',l:'Coprodutor',f:(v,o)=>esc(v)+(o.own?' <span class="pill">sua empresa</span>':'')},{k:'prod',l:'Produto'},{k:'pc',l:'Percentual'},{k:'n',l:'Vendas',n:1},{k:'pg',l:'Recebeu',n:1,f:M}],co,{sort:['pg',-1],empty:'Nenhum coprodutor recebeu neste período.',foot:{nome:'Total',pg:M(co.reduce((s,o)=>s+o.pg,0))}});
   const ba={};arr.filter(x=>x.af).forEach(x=>{const o=ba[x.af]=ba[x.af]||{nome:x.af,prods:{},n:0,b:0,a:0};o.n++;o.b+=x.b;o.a+=x.a;o.prods[pname(x.p)]=1});
   const af=Object.values(ba).map(o=>({...o,prod:Object.keys(o.prods).join(', ')}));
-  table('tAf',[{k:'nome',l:'Afiliado'},{k:'prod',l:'Produtos'},{k:'n',l:'Vendas',n:1},{k:'b',l:'Bruto vendido',n:1,f:M},{k:'a',l:'Comissão paga',n:1,f:M}],af,{sort:['a',-1],empty:'Nenhuma venda de afiliado neste período.'});
+  table('tAf',[{k:'nome',l:'Afiliado'},{k:'prod',l:'Produtos'},{k:'n',l:'Vendas',n:1},{k:'b',l:'Bruto vendido',n:1,f:M},{k:'a',l:'Recebeu',n:1,f:M}],af,{sort:['a',-1],empty:'Nenhuma venda de afiliado neste período.'});
   const all=sel(false);const cnt={};all.forEach(x=>{const o=cnt[x.p]=cnt[x.p]||{n:0,v:0};o.n++;o.v+=x.v});
   const cat=D.produtos.map(p=>({...p,_p:p.id,n:(cnt[p.id]||{}).n||0,vv:(cnt[p.id]||{}).v||0,cop:(D.coprodPorProduto[p.id]||[]).join(', ')}));
   table('tCat',[{k:'nome',l:'Produto'},{k:'id',l:'ID',n:1},{k:'status',l:'Situação',f:v=>`<span class="pill ${/ativa/i.test(v)?'':'off'}">${esc(v)}</span>`},{k:'preco',l:'Preço',n:1,f:(v,o)=>v===''||v==null?'–':money(+v,o.moeda==='USD'?'USD':'BRL')+(/mês/.test(o.moeda)?'/mês':'')},{k:'ofertas',l:'Outras ofertas'},{k:'cop',l:'Coprodutores'},{k:'n',l:'Vendas no período',n:1},{k:'vv',l:'Você recebeu',n:1,f:M}],
