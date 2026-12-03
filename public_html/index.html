@@ -239,6 +239,33 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
   .final{grid-template-columns:200px 1fr}
   .final .oli{width:200px}
 }
+/* destaque do vídeo da Óli (03/12): cartão dourado claro, moldura e play que chamam a atenção (sem escurecer) */
+.vcard{position:relative;background:linear-gradient(140deg,#fff7e0 0%,var(--sun2) 55%,var(--sun) 100%);border:2px solid #e3c77c;box-shadow:0 0 0 6px rgba(243,223,162,.45),0 14px 34px rgba(168,128,42,.22)}
+.vcard .vbox{border:3px solid #fff;box-shadow:0 0 0 2px var(--gold),0 10px 26px rgba(168,128,42,.32)}
+.vplay span{width:52px;height:52px;background:#fff;border:3px solid var(--gold);box-shadow:0 0 0 0 rgba(217,179,84,.6),0 6px 18px rgba(134,99,26,.35);animation:vpulse 2.4s ease-out infinite}
+.vplay svg{width:20px;height:20px}
+.vplay:hover span,.vplay:focus-visible span{transform:scale(1.08)}
+.vplay span{transition:transform .2s}
+.vtext b{font-size:17px;line-height:1.3;margin-bottom:4px}
+.vtext b::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:linear-gradient(90deg,#d9b354,var(--gold));margin-top:8px}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(217,179,84,.65),0 6px 18px rgba(134,99,26,.35)}70%{box-shadow:0 0 0 16px rgba(217,179,84,0),0 6px 18px rgba(134,99,26,.35)}100%{box-shadow:0 0 0 0 rgba(217,179,84,0),0 6px 18px rgba(134,99,26,.35)}}
+@media(max-width:959px){
+  .vcard{grid-template-columns:116px 1fr;padding:12px}
+}
+@media(min-width:960px){
+  .vcard{grid-template-columns:200px 1fr;padding:16px 22px 16px 16px;gap:22px}
+  .vcard .vbox{max-width:none;margin:0}
+  .vplay span{width:68px;height:68px;border-width:4px}
+  .vplay svg{width:26px;height:26px;margin-left:4px}
+  .vcard .vtext{display:block;margin:0;font-size:16px}
+  .vtext b{font-size:21px;margin-bottom:6px}
+  .vcard.open .vbox{max-width:360px;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .vplay span{animation:none}
+  .vplay:hover span,.vplay:focus-visible span{transform:none}
+}
+
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *{transition:none!important;animation:none!important}
@@ -266,7 +293,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="/" aria-label="VendasView, página inicial"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>o extrato dos coprodutores.</small></div></a>
+  <a class="brand" href="/" aria-label="VendasView, página inicial"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>Seu lucro de verdade, numa tela só.</small></div></a>
   <a class="btn small" href="#oferta">Quero ser Fundador</a>
 </header>
 </div>
@@ -572,7 +599,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 
 <footer>
  <div class="wrap">
-  <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>o extrato dos coprodutores.</small></div></a>
+  <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>Seu lucro de verdade, numa tela só.</small></div></a>
   <p style="margin:12px 0 0">Hotmart e Kiwify, Eduzz chegando.</p>
   <nav><a href="/privacidade">Política de privacidade</a><a href="/demo/">Painel de exemplo</a><a href="/ajuda">Ajuda</a><a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a></nav>
   <p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
