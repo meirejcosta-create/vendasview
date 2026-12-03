@@ -42,7 +42,7 @@ $a = u('ana@exemplo.com');
 ok($a && $a['plano'] === 'essencial' && $a['situacao'] === 'ativo' && $a['nome'] === 'Ana', 'cliente ativo, e-mail em minúsculas, primeiro nome');
 $e = emails();
 ok(count($e) === 1 && $e[0]->para === 'ana@exemplo.com' && $e[0]->assunto === 'Seu acesso ao VendasView está liberado'
-    && strpos($e[0]->texto, 'vendasview.com/app') !== false && strpos($e[0]->texto, 'contato@vendasview.com') !== false, 'e-mail de acesso enviado com link e suporte');
+    && strpos($e[0]->texto, 'vendasview.com/app') !== false && strpos($e[0]->texto, 'suporte@vendasview.com') !== false, 'e-mail de acesso enviado com link e suporte');
 ok(acesso_ativo($a), 'cliente pode entrar');
 pedir_codigo('ana@exemplo.com', '1.1.1.1');
 ok(count(emails()) === 2 && strpos(emails()[1]->assunto, 'código') !== false, 'cliente recebe código para entrar');

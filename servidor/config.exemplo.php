@@ -32,7 +32,7 @@ return [
     'planos_por_oferta' => [               // opcional: código da oferta => fundador|essencial|plus|premium
         // 'abc123xy' => 'fundador',      //  (sem isso, o plano vem do nome do plano na Hotmart)
     ],
-    'email_suporte' => 'contato@vendasview.com',
+    'email_suporte' => 'suporte@vendasview.com',
     'email_avisos' => '',                  // aviso de 90 e 100 vagas de Fundador (vazio = 1º e-mail da lista)
     'link_planos' => 'https://vendasview.com/#planos', // botão de mais histórico no painel
 

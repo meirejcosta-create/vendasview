@@ -124,7 +124,7 @@ gate=r'''<div class="gate" id="gate" hidden><div class="box">
     <p class="err" id="eQuem" role="alert"></p>
     <button class="link" type="button" id="bNaoAchei">Não me achei na lista</button>
     <button class="link" type="button" id="bQuemCancela" hidden>Cancelar</button>
-    <p class="hint" id="pNaoAchei" hidden>Seu nome não está aqui? Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> e conte qual nome você usa na Hotmart. A gente acerta com você.</p>
+    <p class="hint" id="pNaoAchei" hidden>Seu nome não está aqui? Escreva para <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a> e conte qual nome você usa na Hotmart. A gente acerta com você.</p>
   </form>
   <div id="fEspera" hidden>
     <h1>Buscando suas vendas</h1>
@@ -161,7 +161,7 @@ const pendentes=()=>{const ps=(D.pendentes||[]);$('pend').hidden=!ps.length;if(!
   const pl=k=>VER[k]||'plataforma';
   $('pendTx').innerHTML=`<summary>${esc(cab)}</summary><ul>${ps.map(x=>`<li><span>${fdate(x.d)}</span><span>${esc(D.nomes[x.p]||'')}</span><b>${money(x.b,x.m)}</b><span class="selo">${x.dias>7?'Esperando há '+x.dias+' dias':'Aguardando '+esc(pl(x.pl))}</span></li>`).join('')}</ul>`
    +`<p>${esc(ps.some(x=>x.pl==='hotmart')?'A Hotmart':'A '+pl(ps[0].pl))} já avisou desta venda, mas ainda não mandou como o dinheiro foi dividido (ou a cotação, se a venda foi em outra moeda). Até isso chegar, ela fica fora dos totais, e o VendasView confere de novo a cada hora.</p>`
-   +(ps.some(x=>x.dias>7)?`<p>Esta venda está esperando a Hotmart há mais de 7 dias. Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> que a gente olha com você.</p>`:'')};
+   +(ps.some(x=>x.dias>7)?`<p>Esta venda está esperando a Hotmart há mais de 7 dias. Escreva para <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a> que a gente olha com você.</p>`:'')};
 async function iniciar(){
   let eu;try{eu=await api('eu')}catch(e){if(e.status===401){tela('fEmail');return}$('heroH').textContent=e.message;return}
   conexoes=eu.conexoes;eduzzOk=!!eu.eduzz;
@@ -224,7 +224,7 @@ TXT={
  'placeholder':'Cole aqui o código Basic',
  'seguranca':'O VendasView só lê suas vendas. Não muda nada na sua conta.',
  'dica':'Fechou a janela antes de copiar? Tudo bem: apague essa credencial na Hotmart e crie outra.',
- 'ajuda':'Travou em algum passo? Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> que a gente te ajuda.',
+ 'ajuda':'Travou em algum passo? Veja a <a href="https://vendasview.com/ajuda.html" target="_blank" rel="noopener">página de ajuda</a> ou escreva para <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a> que a gente te ajuda.',
 }
 G='#a8802a'
 def tela(conteudo):
