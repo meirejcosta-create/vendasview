@@ -61,6 +61,12 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .word{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.05}
 .word span{font-weight:500}
 .word small{display:block;font-size:12px;font-weight:600;color:var(--goldtx);letter-spacing:0}
+/* logo maior (03/12) */
+header .brand svg{width:46px;height:46px}
+header .word{font-size:25px}
+header .word small{font-size:14px;margin-top:2px}
+@media(max-width:400px){header .word small{font-size:12.5px}}
+@media(min-width:960px){header .brand svg{width:56px;height:56px}header .word{font-size:31px}header .word small{font-size:16px}}
 
 /* botões */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#d9b354,#a8802a);color:#fff;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:16px 26px;font-size:17px;line-height:1.2;cursor:pointer;box-shadow:0 6px 18px rgba(168,128,42,.3);font-family:inherit;text-align:center;min-height:52px}
