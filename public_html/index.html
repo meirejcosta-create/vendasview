@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Página de vendas do funil perpétuo (calculadora + vídeo + demo + oferta + todos os planos). No ar em vendasview.com desde 02/12/2026. -->
 <title>Calculadora do líquido real · VendasView</title>
-<meta name="description" content="Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto mais ou menos ficou com você e quanto foi para cada parte da venda.">
+<meta name="description" content="Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto ficou com você e quanto foi para cada parte da venda.">
 <meta property="og:title" content="Calculadora do líquido real · VendasView">
 <meta property="og:description" content="Quanto ficou com você e com cada coprodutor, venda a venda, pronto para o contador.">
 <meta property="og:image" content="img/poster-apresentacao.jpg">
@@ -312,7 +312,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    <div class="hero-head">
     <div>
      <h1>Calculadora do líquido real</h1>
-     <p class="sub">Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto mais ou menos ficou com você e quanto foi para cada parte da venda.</p>
+     <p class="sub">Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto ficou com você e quanto foi para cada parte da venda.</p>
     </div>
     <div class="oli oli-orig" role="img" aria-label="A Óli, corujinha contadora, com a prancheta debaixo da asa"><img src="oli.svg" alt="" width="1360" height="700" fetchpriority="high"></div>
    </div>
@@ -401,7 +401,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    <div class="result" id="result" hidden aria-live="polite">
     <div class="res-top">
      <div class="oli oli-anot" role="img" aria-label="A Óli anotando na prancheta"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
-     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu<span id="rDuas" hidden> nas duas plataformas</span>, cerca de <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
+     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu<span id="rDuas" hidden> nas duas plataformas</span>, <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
     </div>
     <div class="clip">
      <p>A Óli anotou:</p>
@@ -412,13 +412,13 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
      </ul>
      <div class="bar" aria-hidden="true"><div id="bTaxa" style="background:var(--hot)"></div><div id="bAfil" style="background:var(--af)"></div><div id="bCopro" style="background:var(--co)"></div><div id="bYou" style="background:var(--you)"></div></div>
     </div>
-    <p class="note">Esse número é uma estimativa com médias. Na vida real, cada venda tem um afiliado, uma comissão e uma moeda diferente. Por isso a conta fecha mais ou menos, nunca exata.</p>
+    <p class="note">Essa conta usa as médias que você informou. Na vida real, cada venda tem um afiliado, uma comissão e uma moeda diferente. O VendasView faz essa conta venda por venda, com os dados da Hotmart e da Kiwify, e mostra o valor exato de cada uma.</p>
     <div class="comp" id="rComp" hidden>
      <p class="comp-h">Plataforma por plataforma</p>
      <dl>
-      <div><dt>Na Hotmart ficou com você</dt><dd>cerca de <b id="rLiqH"></b></dd></div>
-      <div><dt>Na Kiwify ficou com você</dt><dd>cerca de <b id="rLiqK"></b></dd></div>
-      <div class="tot"><dt>Total das duas</dt><dd>cerca de <b id="rLiqT"></b></dd></div>
+      <div><dt>Na Hotmart ficou com você</dt><dd><b id="rLiqH"></b></dd></div>
+      <div><dt>Na Kiwify ficou com você</dt><dd><b id="rLiqK"></b></dd></div>
+      <div class="tot"><dt>Total das duas</dt><dd><b id="rLiqT"></b></dd></div>
      </dl>
      <p class="micro" style="margin:8px 0 0">Mesma parte de afiliados e coprodutores nas duas, para a conta caber em 1 minuto.</p>
      <p style="margin:10px 0 0">No painel, Hotmart e Kiwify já chegam somadas, venda a venda, com a taxa e quanto recebeu cada coprodutor e cada afiliado. E dá para ver uma de cada vez.</p>
