@@ -2,7 +2,7 @@
 // VendasView: biblioteca do servidor (fica FORA do public_html).
 declare(strict_types=1);
 
-const VV_VERSAO_BANCO = 5;
+const VV_VERSAO_BANCO = 6;
 
 function cfg(?string $k = null)
 {
@@ -119,6 +119,23 @@ function migrar(PDO $pdo): void
                 ->execute(['u:' . $u['email'], $u['id'], $u['plano'], $u['situacao'], $u['acesso_ate'], time()]);
         }
         gravar_meta($pdo, 'versao', '5');
+    }
+    if ($v < 6) {
+        // Auditoria de 03/12: (1) venda que some da plataforma só sai do painel se continuar sumida na rodada seguinte;
+        // (2) venda sem o detalhe das comissões fica "pendente" e fora dos totais; (3) a cliente confirma quem é ela nas vendas.
+        $fim = $sqlite ? '' : ' ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+        $pdo->exec("CREATE TABLE IF NOT EXISTS sumidas (
+            usuario_id INT NOT NULL, plataforma VARCHAR(20) NOT NULL, transacao VARCHAR(64) NOT NULL, desde INT NOT NULL,
+            PRIMARY KEY (usuario_id, plataforma, transacao))$fim");
+        $pdo->exec("ALTER TABLE vendas ADD COLUMN conciliacao VARCHAR(12) NOT NULL DEFAULT 'ok'");
+        $pdo->exec('ALTER TABLE vendas ADD COLUMN pendente_desde INT NULL');
+        $pdo->exec('ALTER TABLE conexoes ADD COLUMN dono_confirmado INT NOT NULL DEFAULT 0');
+        $pdo->exec("CREATE TABLE IF NOT EXISTS participantes (
+            conexao_id INT NOT NULL, ucode VARCHAR(80) NOT NULL, nome VARCHAR(190) NOT NULL DEFAULT '', vendas INT NOT NULL DEFAULT 0,
+            PRIMARY KEY (conexao_id, ucode))$fim");
+        // Conexões que já existiam foram conferidas à mão pela dona; as novas passam a pedir confirmação.
+        $pdo->exec("UPDATE conexoes SET dono_confirmado=1 WHERE ucode_dono IS NOT NULL AND ucode_dono <> ''");
+        gravar_meta($pdo, 'versao', '6');
     }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
@@ -597,31 +614,39 @@ function hotmart_token(array $cred, bool $teste = false): string
 function hotmart_todas(string $token, string $caminho, array $params): array
 {
     $base = cfg('hotmart_api') ?: 'https://developers.hotmart.com';
+    $espera = (float)(cfg('espera_429') ?? 5); // segundos da primeira espera; dobra a cada nova tentativa
     $itens = [];
     $pagina = null;
     $voltas = 0;
     do {
+        if (++$voltas > 400) {
+            throw new RuntimeException('Páginas demais na Hotmart');
+        }
         $p = $params + ['max_results' => 500];
         if ($pagina) {
             $p['page_token'] = $pagina;
         }
-        [$code, $j] = http_json('GET', $base . $caminho . '?' . http_build_query($p), [
-            'Authorization: Bearer ' . $token, 'Content-Type: application/json',
-        ]);
-        if ($code === 429) {
-            sleep(5);
-            continue;
+        // Cada página tem no máximo 6 tentativas quando a Hotmart pede pausa (429).
+        // Se não der, a rodada para com erro: nada é gravado nem apagado e o painel fica como estava.
+        for ($tentativa = 0; ; $tentativa++) {
+            [$code, $j] = http_json('GET', $base . $caminho . '?' . http_build_query($p), [
+                'Authorization: Bearer ' . $token, 'Content-Type: application/json',
+            ]);
+            if ($code !== 429) {
+                break;
+            }
+            if ($tentativa >= 5) {
+                throw new RuntimeException("Hotmart pediu pausa (429) 6 vezes em $caminho; tenta de novo na próxima rodada");
+            }
+            usleep((int)($espera * (2 ** $tentativa) * 1000000));
         }
-        if ($code !== 200) {
+        if ($code !== 200 || $j === []) { // 200 sem corpo JSON também é falha: não dá para saber se não há vendas
             throw new RuntimeException("Hotmart respondeu $code em $caminho");
         }
-        foreach ($j['items'] ?? [] as $it) {
+        foreach ((array)($j['items'] ?? []) as $it) {
             $itens[] = $it;
         }
         $pagina = $j['page_info']['next_page_token'] ?? null;
-        if (++$voltas > 400) {
-            throw new RuntimeException('Páginas demais na Hotmart');
-        }
     } while ($pagina);
     return $itens;
 }
@@ -661,11 +686,17 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
         $cps = [];
         $afNome = '';
         $com = $porTransacao[$t] ?? null;
+        // Sem o detalhe das comissões não dá para saber de quem é o dinheiro: a venda fica pendente (fora dos totais).
+        $pendente = !$com || empty($com['commissions']);
         $taxaCambio = (float)($com['exchange_rate_currency_payout'] ?? 0);
         foreach (($com['commissions'] ?? []) as $c) {
             $v = (float)($c['commission']['value'] ?? 0);
             $cm = strtoupper($c['commission']['currency_code'] ?? $moeda);
-            if ($cm !== $moeda && $taxaCambio > 0) {
+            if ($cm !== $moeda) {
+                if ($taxaCambio <= 0) {
+                    $pendente = true; // outra moeda sem câmbio informado: não soma valor sem converter
+                    continue;
+                }
                 $v = $v / $taxaCambio;
             }
             $quem = $c['user'] ?? [];
@@ -680,10 +711,14 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
                 $cps[] = [(string)($quem['name'] ?? 'Sem nome'), round($v, 2), null];
             }
         }
-        $taxa = max(0.0, $bruto - $voce - $cop - $af);
+        // Arredonda cada parte e põe a diferença de centavos na taxa: você + coprodutores + afiliados + taxa = bruto.
+        $voce = round($voce, 2);
+        $cop = round($cop, 2);
+        $af = round($af, 2);
+        $taxa = $pendente ? 0.0 : max(0.0, round($bruto - $voce - $cop - $af, 2));
         $liquido = $bruto - $taxa; // percentual de coprodução é sobre a venda já sem a taxa Hotmart
         foreach ($cps as $i => $z) {
-            $cps[$i][2] = $liquido > 0 ? round($z[1] / $liquido * 100, 1) : null;
+            $cps[$i][2] = (!$pendente && $liquido > 0) ? round($z[1] / $liquido * 100, 1) : null;
         }
         $pedidoMs = (float)($p['order_date'] ?? $p['approved_date'] ?? 0);
         $linhas[] = [
@@ -703,6 +738,7 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
             'coprodutores' => json_encode($cps, JSON_UNESCAPED_UNICODE),
             'produtor_ucode' => (string)($h['producer']['ucode'] ?? ''),
             'produtor_nome' => (string)($h['producer']['name'] ?? ''),
+            'conciliacao' => $pendente ? 'pendente' : 'ok',
         ];
     }
     return $linhas;
@@ -721,21 +757,64 @@ function descobrir_ucode_dono(array $historico): string
     return (string)(array_key_first($n) ?? '');
 }
 
-function gravar_linhas(int $uid, string $plataforma, array $linhas): void
+function gravar_linhas(int $uid, string $plataforma, array $linhas, ?int $agora = null): void
 {
+    $agora = $agora ?? time();
     $cols = ['usuario_id', 'plataforma', 'transacao', 'pedido_ms', 'data', 'produto_id', 'produto_nome', 'oferta', 'moeda',
-        'bruto', 'voce', 'taxa', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome', 'atualizado'];
-    $upd = array_slice($cols, 3);
+        'bruto', 'voce', 'taxa', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome',
+        'conciliacao', 'atualizado', 'pendente_desde'];
+    $upd = array_slice($cols, 3, -1);
     $sql = 'INSERT INTO vendas (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
+    // pendente_desde guarda a primeira vez que a venda ficou pendente; volta a NULL quando fecha.
     if (e_sqlite()) {
-        $sql .= ' ON CONFLICT(usuario_id, plataforma, transacao) DO UPDATE SET ' . implode(',', array_map(fn($c) => "$c=excluded.$c", $upd));
+        $sql .= ' ON CONFLICT(usuario_id, plataforma, transacao) DO UPDATE SET ' . implode(',', array_map(fn($c) => "$c=excluded.$c", $upd))
+            . ", pendente_desde=CASE WHEN excluded.conciliacao='ok' THEN NULL ELSE COALESCE(vendas.pendente_desde, excluded.pendente_desde) END";
     } else {
-        $sql .= ' ON DUPLICATE KEY UPDATE ' . implode(',', array_map(fn($c) => "$c=VALUES($c)", $upd));
+        $sql .= ' ON DUPLICATE KEY UPDATE pendente_desde=IF(VALUES(conciliacao)=\'ok\', NULL, COALESCE(pendente_desde, VALUES(pendente_desde))), '
+            . implode(',', array_map(fn($c) => "$c=VALUES($c)", $upd));
     }
     $st = db()->prepare($sql);
     foreach ($linhas as $l) {
-        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c], array_slice($cols, 2, -1)), [time()]));
+        $l['conciliacao'] = $l['conciliacao'] ?? 'ok';
+        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c], array_slice($cols, 2, -2)),
+            [$agora, $l['conciliacao'] === 'ok' ? null : $agora]));
     }
+}
+
+/**
+ * Tira do painel as vendas da janela [a, b) que não vieram na consulta (reembolso, chargeback, cancelamento).
+ * Proteção da auditoria: uma venda só sai quando some em duas rodadas seguidas. Na primeira vez fica anotada
+ * em "sumidas"; se voltar, a anotação é apagada. Assim uma resposta incompleta da plataforma nunca zera o painel.
+ * Devolve quantas vendas saíram.
+ */
+function remover_sumidas(int $uid, string $plataforma, int $a, int $b, array $ids, ?int $agora = null): int
+{
+    $agora = $agora ?? time();
+    $s = db()->prepare('SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma=? AND pedido_ms >= ? AND pedido_ms < ?');
+    $s->execute([$uid, $plataforma, $a * 1000, $b * 1000]);
+    $noBanco = $s->fetchAll(PDO::FETCH_COLUMN);
+    $faltam = array_values(array_diff($noBanco, $ids));
+    $q = db()->prepare('SELECT transacao FROM sumidas WHERE usuario_id=? AND plataforma=?');
+    $q->execute([$uid, $plataforma]);
+    $jaSumidas = array_flip($q->fetchAll(PDO::FETCH_COLUMN));
+    // Voltou na consulta: deixa de ser suspeita.
+    $volta = db()->prepare('DELETE FROM sumidas WHERE usuario_id=? AND plataforma=? AND transacao=?');
+    foreach (array_intersect($ids, array_keys($jaSumidas)) as $t) {
+        $volta->execute([$uid, $plataforma, $t]);
+    }
+    $del = db()->prepare('DELETE FROM vendas WHERE usuario_id=? AND plataforma=? AND transacao=?');
+    $anota = db()->prepare('INSERT INTO sumidas (usuario_id, plataforma, transacao, desde) VALUES (?,?,?,?)');
+    $saiu = 0;
+    foreach ($faltam as $t) {
+        if (isset($jaSumidas[$t])) {
+            $del->execute([$uid, $plataforma, $t]);
+            $volta->execute([$uid, $plataforma, $t]);
+            $saiu++;
+        } else {
+            $anota->execute([$uid, $plataforma, $t, $agora]);
+        }
+    }
+    return $saiu;
 }
 
 /**
@@ -751,6 +830,7 @@ function sincronizar_hotmart(array $con, ?int $agora = null): int
     $inicio = $agora - $dias * 86400;
     $total = 0;
     $ucode = (string)($con['ucode_dono'] ?? '');
+    $todasComissoes = [];
     for ($a = $inicio; $a < $agora; $a += 30 * 86400) {
         $b = min($a + 30 * 86400, $agora);
         $params = ['start_date' => $a * 1000, 'end_date' => $b * 1000];
@@ -760,23 +840,121 @@ function sincronizar_hotmart(array $con, ?int $agora = null): int
             db()->prepare('UPDATE conexoes SET ucode_dono=? WHERE id=?')->execute([$ucode, $con['id']]);
         }
         $com = $hist ? hotmart_todas($token, '/payments/api/v1/sales/commissions', $params) : [];
+        array_push($todasComissoes, ...$com);
         $linhas = montar_linhas_hotmart($hist, $com, $ucode);
         db()->beginTransaction();
-        gravar_linhas((int)$con['usuario_id'], 'hotmart', $linhas);
-        $ids = array_column($linhas, 'transacao');
-        $s = db()->prepare("SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma='hotmart' AND pedido_ms >= ? AND pedido_ms < ?");
-        $s->execute([$con['usuario_id'], $a * 1000, $b * 1000]);
-        $sobra = array_diff($s->fetchAll(PDO::FETCH_COLUMN), $ids);
-        $del = db()->prepare("DELETE FROM vendas WHERE usuario_id=? AND plataforma='hotmart' AND transacao=?");
-        foreach ($sobra as $t) {
-            $del->execute([$con['usuario_id'], $t]);
-        }
+        gravar_linhas((int)$con['usuario_id'], 'hotmart', $linhas, $agora);
+        remover_sumidas((int)$con['usuario_id'], 'hotmart', $a, $b, array_column($linhas, 'transacao'), $agora);
         db()->commit();
         $total += count($linhas);
     }
+    gravar_participantes((int)$con['id'], $todasComissoes);
     db()->prepare("UPDATE conexoes SET ultima_sync=?, precisa_sync=0, inicial_ok=1, status='ok', erro=NULL WHERE id=?")
         ->execute([$agora, $con['id']]);
+    // Só um nome como produtor ou coprodutor em todas as vendas: não há dúvida de quem é a dona.
+    if (empty($con['dono_confirmado'])) {
+        $ps = participantes((int)$con['id']);
+        if (count($ps) === 1 && $ps[0]['ucode'] === $ucode) {
+            db()->prepare('UPDATE conexoes SET dono_confirmado=1 WHERE id=?')->execute([$con['id']]);
+        }
+    }
     return $total;
+}
+
+/**
+ * Guarda quem aparece como produtor ou coprodutor nas comissões, com quantas vendas.
+ * É a lista que a cliente usa para dizer "sou eu" (auditoria P0-3). Recebe as comissões da rodada inteira;
+ * a conta guardada só cresce, para a busca curta de 45 dias não diminuir o número da busca completa.
+ */
+function gravar_participantes(int $conexaoId, array $comissoes): void
+{
+    $n = [];
+    foreach ($comissoes as $c) {
+        $vistos = [];
+        foreach (($c['commissions'] ?? []) as $x) {
+            $src = strtoupper((string)($x['source'] ?? ''));
+            $uc = (string)($x['user']['ucode'] ?? '');
+            if ($uc === '' || $src === 'AFFILIATE' || isset($vistos[$uc])) {
+                continue;
+            }
+            $vistos[$uc] = 1;
+            $n[$uc] = ['nome' => mb_substr((string)($x['user']['name'] ?? ''), 0, 190), 'vendas' => ($n[$uc]['vendas'] ?? 0) + 1];
+        }
+    }
+    $sel = db()->prepare('SELECT vendas FROM participantes WHERE conexao_id=? AND ucode=?');
+    $ins = db()->prepare('INSERT INTO participantes (conexao_id, ucode, nome, vendas) VALUES (?,?,?,?)');
+    $upd = db()->prepare('UPDATE participantes SET nome=?, vendas=? WHERE conexao_id=? AND ucode=?');
+    foreach ($n as $uc => $x) {
+        $sel->execute([$conexaoId, $uc]);
+        $antes = $sel->fetchColumn();
+        if ($antes === false) {
+            $ins->execute([$conexaoId, $uc, $x['nome'], $x['vendas']]);
+        } else {
+            $upd->execute([$x['nome'] !== '' ? $x['nome'] : '', max((int)$antes, $x['vendas']), $conexaoId, $uc]);
+        }
+    }
+}
+
+function participantes(int $conexaoId): array
+{
+    $s = db()->prepare('SELECT ucode, nome, vendas FROM participantes WHERE conexao_id=? ORDER BY vendas DESC, nome');
+    $s->execute([$conexaoId]);
+    return array_map(fn($r) => ['ucode' => $r['ucode'], 'nome' => $r['nome'] ?: 'Sem nome', 'vendas' => (int)$r['vendas']], $s->fetchAll());
+}
+
+/** O que a tela "Qual destes nomes é você?" precisa. Null quando não há Hotmart ou ainda não há vendas. */
+function quem_sou_eu(int $uid): ?array
+{
+    $s = db()->prepare("SELECT id, ucode_dono, dono_confirmado FROM conexoes WHERE usuario_id=? AND plataforma='hotmart'");
+    $s->execute([$uid]);
+    $c = $s->fetch();
+    if (!$c) {
+        return null;
+    }
+    $ps = participantes((int)$c['id']);
+    if (!$ps) {
+        return null;
+    }
+    $atual = null;
+    foreach ($ps as $p) {
+        if ($p['ucode'] === (string)$c['ucode_dono']) {
+            $atual = $p['nome'];
+        }
+    }
+    // O código do participante na Hotmart não vai para a tela: cada nome leva só uma marca derivada dele.
+    return ['confirmado' => (bool)$c['dono_confirmado'], 'atual' => $atual,
+        'opcoes' => array_map(fn($p) => ['id' => marca_participante((int)$c['id'], $p['ucode']), 'nome' => $p['nome'], 'vendas' => $p['vendas']], $ps)];
+}
+
+function marca_participante(int $conexaoId, string $ucode): string
+{
+    return substr(hash('sha256', $conexaoId . ':' . $ucode), 0, 16);
+}
+
+/**
+ * A cliente diz qual nome é o dela. Se mudou, as vendas da Hotmart são buscadas de novo do começo
+ * para refazer "quanto ficou com você" com a pessoa certa. Devolve true quando as contas vão ser refeitas.
+ */
+function confirmar_dono(int $uid, string $marca): bool
+{
+    $s = db()->prepare("SELECT id, ucode_dono FROM conexoes WHERE usuario_id=? AND plataforma='hotmart'");
+    $s->execute([$uid]);
+    $c = $s->fetch();
+    $novo = null;
+    foreach ($c ? participantes((int)$c['id']) : [] as $p) {
+        if (hash_equals(marca_participante((int)$c['id'], $p['ucode']), $marca)) {
+            $novo = $p['ucode'];
+        }
+    }
+    if ($novo === null) {
+        throw new DomainException('Esse nome não está mais na lista. Atualize a página e tente de novo.');
+    }
+    if ($novo === (string)$c['ucode_dono']) {
+        db()->prepare('UPDATE conexoes SET dono_confirmado=1 WHERE id=?')->execute([$c['id']]);
+        return false;
+    }
+    db()->prepare('UPDATE conexoes SET ucode_dono=?, dono_confirmado=1, inicial_ok=0, precisa_sync=1 WHERE id=?')->execute([$novo, $c['id']]);
+    return true;
 }
 
 /* ---------- Kiwify (API pública oficial, só leitura) ---------- */
@@ -951,15 +1129,8 @@ function sincronizar_kiwify(array $con, ?int $agora = null): int
         $vendas = kiwify_todas($token, $cred, ['start_date' => date('Y-m-d', $a), 'end_date' => date('Y-m-d', $b)]);
         $linhas = montar_linhas_kiwify($vendas, (string)($cred['account_id'] ?? ''));
         db()->beginTransaction();
-        gravar_linhas($uid, 'kiwify', $linhas);
-        $ids = array_column($linhas, 'transacao');
-        $s = db()->prepare("SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma='kiwify' AND pedido_ms >= ? AND pedido_ms < ?");
-        $s->execute([$uid, $a * 1000, $b * 1000]);
-        $sobra = array_diff($s->fetchAll(PDO::FETCH_COLUMN), $ids);
-        $del = db()->prepare("DELETE FROM vendas WHERE usuario_id=? AND plataforma='kiwify' AND transacao=?");
-        foreach ($sobra as $t) {
-            $del->execute([$uid, $t]);
-        }
+        gravar_linhas($uid, 'kiwify', $linhas, $agora);
+        remover_sumidas($uid, 'kiwify', $a, $b, array_column($linhas, 'transacao'), $agora);
         db()->commit();
         $total += count($linhas);
     }
@@ -1086,14 +1257,8 @@ function sincronizar_eduzz(array $con, ?int $agora = null): int
         ]);
         $linhas = montar_linhas_eduzz($vendas, (string)($cred['eduzz_id'] ?? ''), $nomes);
         db()->beginTransaction();
-        gravar_linhas($uid, 'eduzz', $linhas);
-        $ids = array_column($linhas, 'transacao');
-        $q = db()->prepare("SELECT transacao FROM vendas WHERE usuario_id=? AND plataforma='eduzz' AND pedido_ms >= ? AND pedido_ms < ?");
-        $q->execute([$uid, $a * 1000, $b * 1000]);
-        $del = db()->prepare("DELETE FROM vendas WHERE usuario_id=? AND plataforma='eduzz' AND transacao=?");
-        foreach (array_diff($q->fetchAll(PDO::FETCH_COLUMN), $ids) as $t) {
-            $del->execute([$uid, $t]);
-        }
+        gravar_linhas($uid, 'eduzz', $linhas, $agora);
+        remover_sumidas($uid, 'eduzz', $a, $b, array_column($linhas, 'transacao'), $agora);
         db()->commit();
         $total += count($linhas);
     }
@@ -1154,9 +1319,16 @@ function dados_do_painel(array $u): array
             $eu = (string)($c['ucode_dono'] ?? '');
         }
     }
+    $pendentes = [];
     foreach ($s->fetchAll() as $r) {
         $pid = $r['produto_id'];
         $nomes[$pid] = $r['produto_nome'];
+        if (($r['conciliacao'] ?? 'ok') !== 'ok') {
+            // Sem o detalhe das comissões: aparece à parte e fica fora de todos os totais (auditoria P0-2).
+            $pendentes[] = ['d' => $r['data'], 't' => $r['transacao'], 'p' => $pid, 'm' => $r['moeda'], 'b' => (float)$r['bruto'],
+                'pl' => $r['plataforma'], 'dias' => $r['pendente_desde'] ? intdiv(time() - (int)$r['pendente_desde'], 86400) : 0];
+            continue;
+        }
         $cp = [];
         foreach ((array)json_decode((string)$r['coprodutores'], true) as $z) {
             $own = in_array(mb_strtolower((string)$z[0]), $empresas, true);
@@ -1204,6 +1376,7 @@ function dados_do_painel(array $u): array
             'desde' => $fmt($x['desde']), 'ate' => 'sem prazo', 'status' => 'Com vendas no período',
         ], $souCo)),
         'vendas' => $vendas,
+        'pendentes' => $pendentes,
     ];
 }
 

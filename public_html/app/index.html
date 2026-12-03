@@ -160,6 +160,17 @@ footer .word{font-size:19px}
 .gate .tabs button{flex:1;font:inherit;font-size:15.5px;font-weight:800;padding:10px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;min-height:46px}
 .gate .tabs button[aria-pressed="true"]{border-color:var(--gold);background:var(--tint);color:var(--goldtx)}
 .gate .ligada{font-size:14px;color:var(--soft);margin:0 0 10px}
+.pend{background:var(--tint);border:1px solid var(--line);border-radius:14px;padding:12px 16px;margin:14px 0 0;font-size:15px}
+.pend summary{cursor:pointer;font-weight:700;list-style-position:outside}
+.pend ul{list-style:none;padding:0;margin:10px 0 4px}
+.pend li{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pend .selo{font-size:12.5px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--panel);border:1px solid var(--gold);color:var(--goldtx)}
+.pend p{margin:6px 0 0;color:var(--soft);font-size:14px}
+.gate .quem{list-style:none;padding:0;margin:6px 0 4px}
+.gate .quem label{display:flex;gap:10px;align-items:center;margin:0 0 8px;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--bg);font-weight:600;font-size:15.5px;cursor:pointer}
+.gate .quem input{width:auto;margin:0;accent-color:var(--gold)}
+.gate .quem label:has(input:checked){border-color:var(--gold);background:var(--tint)}
+.lnk{all:unset;cursor:pointer;color:var(--goldtx);font-weight:700;text-decoration:underline}
 .alert{background:color-mix(in srgb,var(--hot) 12%,var(--panel));border:1px solid var(--hot);border-radius:14px;padding:12px 16px;margin:18px 0 0;font-weight:600}
 </style>
 
@@ -201,6 +212,7 @@ footer .word{font-size:19px}
 </div></div>
 
 <div class="wrap" id="aviso" hidden><div class="alert" id="avisoTx"></div></div>
+<div class="wrap" id="pend" hidden><details class="pend" id="pendTx"></details></div>
 <main class="wrap">
   <div class="kpis" id="kpis"></div>
 
@@ -308,6 +320,17 @@ footer .word{font-size:19px}
     <p class="err" id="eConectar" role="alert"></p>
     <button class="link" type="button" id="bPainel" hidden>Voltar ao painel</button>
     <button class="link" type="button" id="bSair2">Sair</button>
+  </form>
+  <form id="fQuem" hidden>
+    <h1>Qual destes nomes é você?</h1>
+    <p>Nas suas vendas aparecem você e seus sócios, como produtor ou coprodutor. Toque no seu nome para o VendasView saber qual parte de cada venda é sua.</p>
+    <p class="hint" id="pTroca" hidden>Ao trocar, o VendasView refaz as contas de todas as vendas já gravadas com o novo nome. Os valores de "quanto ficou com você" vão mudar.</p>
+    <div class="quem" id="lQuem" role="radiogroup" aria-label="Seu nome nas vendas"></div>
+    <button class="go" type="submit" id="bQuem">Sim, sou eu</button>
+    <p class="err" id="eQuem" role="alert"></p>
+    <button class="link" type="button" id="bNaoAchei">Não me achei na lista</button>
+    <button class="link" type="button" id="bQuemCancela" hidden>Cancelar</button>
+    <p class="hint" id="pNaoAchei" hidden>Seu nome não está aqui? Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> e conte qual nome você usa na Hotmart. A gente acerta com você.</p>
   </form>
   <div id="fEspera" hidden>
     <h1>Buscando suas vendas</h1>
@@ -461,7 +484,7 @@ $('fProd').onchange=e=>{st.p=e.target.value;st.shown=100;render()};
 $('fCo').onchange=e=>{st.co=e.target.value;st.shown=100;render()};
 const api=async(acao,dados)=>{const r=await fetch('api.php?acao='+acao,dados===undefined?{credentials:'same-origin',cache:'no-store'}:{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-VV':'1'},body:JSON.stringify(dados)});
   let j={};try{j=await r.json()}catch(e){}if(!r.ok){const er=new Error(j.erro||'Não deu certo. Tente de novo.');er.status=r.status;throw er}return j};
-const tela=id=>{$('gate').hidden=!id;['fEmail','fCodigo','fConectar','fEspera'].forEach(x=>$(x).hidden=x!==id);if(id){const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),50)}};
+const tela=id=>{$('gate').hidden=!id;['fEmail','fCodigo','fConectar','fQuem','fEspera'].forEach(x=>$(x).hidden=x!==id);if(id){const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),50)}};
 const ocupado=(f,on)=>{const b=f.querySelector('.go');if(b)b.disabled=on};
 let emailAtual='',espera=null;
 const NOME={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};
@@ -472,6 +495,18 @@ const escolher=k=>{plat=k;document.querySelectorAll('[data-plat]').forEach(b=>b.
 const abrirConectar=()=>{const ligadas=conexoes.map(c=>NOME[c.plataforma]||c.plataforma);
   $('pLigadas').hidden=!ligadas.length;$('pLigadas').textContent=ligadas.length?(ligadas.length>1?'Já ligadas: ':'Já ligada: ')+ligadas.join(', ')+'.':'';
   $('bPainel').hidden=!conexoes.length;const tem=k=>conexoes.some(c=>c.plataforma===k);escolher(tem('hotmart')&&!tem('kiwify')?'kiwify':'hotmart');tela('fConectar')};
+let quemTroca=false;
+const nv=n=>n.toLocaleString('pt-BR')+(n===1?' venda':' vendas');
+const abrirQuem=(q,troca)=>{quemTroca=troca;$('lQuem').innerHTML=q.opcoes.map((o,i)=>`<label><input type="radio" name="quem" value="${esc(o.id)}"${(troca?o.nome===q.atual:i===0)?' checked':''}> <span>${esc(o.nome)} · ${nv(o.vendas)}</span></label>`).join('');
+  $('pTroca').hidden=!troca;$('bQuemCancela').hidden=!troca;$('bQuem').textContent=troca?'Trocar e refazer as contas':'Sim, sou eu';$('pNaoAchei').hidden=true;$('eQuem').textContent='';tela('fQuem')};
+const VER={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};
+const pendentes=()=>{const ps=(D.pendentes||[]);$('pend').hidden=!ps.length;if(!ps.length)return;
+  const moedas=[...new Set(ps.map(x=>x.m))],n=ps.length,tot=moedas.length===1?money(ps.reduce((a,x)=>a+x.b,0),moedas[0])+' em ':'';
+  const cab=n===1?`${tot}1 venda ainda sem a divisão da plataforma. Entra nos totais assim que a divisão chegar.`:`${tot}${n.toLocaleString('pt-BR')} vendas ainda sem a divisão da plataforma. Entram nos totais assim que a divisão chegar.`;
+  const pl=k=>VER[k]||'plataforma';
+  $('pendTx').innerHTML=`<summary>${esc(cab)}</summary><ul>${ps.map(x=>`<li><span>${fdate(x.d)}</span><span>${esc(D.nomes[x.p]||'')}</span><b>${money(x.b,x.m)}</b><span class="selo">${x.dias>7?'Esperando há '+x.dias+' dias':'Aguardando '+esc(pl(x.pl))}</span></li>`).join('')}</ul>`
+   +`<p>${esc(ps.some(x=>x.pl==='hotmart')?'A Hotmart':'A '+pl(ps[0].pl))} já avisou desta venda, mas ainda não mandou como o dinheiro foi dividido (ou a cotação, se a venda foi em outra moeda). Até isso chegar, ela fica fora dos totais, e o VendasView confere de novo a cada hora.</p>`
+   +(ps.some(x=>x.dias>7)?`<p>Esta venda está esperando a Hotmart há mais de 7 dias. Escreva para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a> que a gente olha com você.</p>`:'')};
 async function iniciar(){
   let eu;try{eu=await api('eu')}catch(e){if(e.status===401){tela('fEmail');return}$('heroH').textContent=e.message;return}
   conexoes=eu.conexoes;eduzzOk=!!eu.eduzz;
@@ -479,6 +514,7 @@ async function iniciar(){
   if(qs.has('erro')){abrirConectar();escolher('eduzz');$('eConectar').textContent=qs.get('erro');return}
   if(!conexoes.length){abrirConectar();return}
   if(!conexoes.some(c=>c.ultima_sync)){tela('fEspera');const er=conexoes.find(c=>c.erro);$('eEspera').textContent=er?er.erro:'';clearTimeout(espera);espera=setTimeout(iniciar,20000);return}
+  if(eu.quem&&!eu.quem.confirmado){abrirQuem(eu.quem,false);return}
   tela(null);
   const avisos=conexoes.filter(c=>c.erro).map(c=>`A última atualização da ${NOME[c.plataforma]} deu erro: ${c.erro}${c.status==='erro'?' Se você trocou a chave na '+NOME[c.plataforma]+', ligue de novo em "Ligar outra plataforma".':''}`);
   const novas=conexoes.filter(c=>!c.ultima_sync&&!c.erro).map(c=>`Buscando suas vendas da ${NOME[c.plataforma]}. Na primeira vez pode levar alguns minutos; elas aparecem aqui sozinhas.`);
@@ -490,7 +526,10 @@ async function iniciar(){
   const wh=conexoes.map(c=>c.plataforma==='hotmart'?`<p>Aviso de venda nova da Hotmart (opcional): cadastre este endereço em Hotmart, Ferramentas, Webhook: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:c.plataforma==='kiwify'?`<p>Aviso de venda nova da Kiwify (opcional): cadastre este endereço em Kiwify, Apps, Webhooks: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`:`<p>Aviso de venda nova da Eduzz (recomendado, traz os nomes dos coprodutores): cadastre este endereço no Console da Eduzz, em Webhooks, com o evento de comissão processada: <code style="word-break:break-all">${esc(c.webhook)}</code></p>`).join('');
   const pla=D.meta.plano?`<p>Seu plano: <b>${esc(D.meta.plano)}</b>, com ${esc(D.meta.historico)} de vendas.${D.meta.upgrade&&!NA_LOJA?` Quer ver mais tempo para trás? <a href="${esc(D.meta.upgrade)}" target="_blank" rel="noopener">Conheça os planos com mais histórico</a>.`:''}</p>`:'';
   const cmp=eu.compras?`<p>Venda do VendasView: ${eu.compras.fundadores} de 100 vagas de Fundador vendidas. Endereço de aviso de compras para cadastrar na Hotmart (Ferramentas, Webhook, produto VendasView). Não compartilhe: <code style="word-break:break-all">${esc(eu.compras.url)}</code></p>`:'';
-  $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${pla}${wh}${cmp}`;
+  const qm=eu.quem&&eu.quem.atual?`<p>Você nas vendas: <b>${esc(eu.quem.atual)}</b> · <button class="lnk" type="button" id="bTrocaQuem">Trocar</button></p>`:'';
+  $('foot').innerHTML=`<p>Os números vêm direto da ${esc(nomes)}, só para leitura. O VendasView atualiza sozinho a cada hora e na hora em que chega aviso de venda nova.</p>${qm}${pla}${wh}${cmp}`;
+  if(qm)$('bTrocaQuem').onclick=()=>abrirQuem(eu.quem,true);
+  pendentes();
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
   if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
   controls();render();
@@ -501,6 +540,11 @@ $('fEmail').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,tru
 $('fCodigo').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eCodigo').textContent='';
   try{await api('entrar',{email:emailAtual,codigo:$('iCodigo').value});await iniciar()}catch(er){$('eCodigo').textContent=er.message}finally{ocupado(f,false)}};
 $('bVoltar').onclick=()=>tela('fEmail');
+$('bNaoAchei').onclick=()=>{$('pNaoAchei').hidden=false};
+$('bQuemCancela').onclick=()=>tela(null);
+$('fQuem').onsubmit=async e=>{e.preventDefault();const f=e.target;const r=f.querySelector('input[name=quem]:checked');if(!r)return;ocupado(f,true);$('eQuem').textContent='';
+  try{const j=await api('quem',{id:r.value});toast(j.refazendo&&quemTroca?'Pedido feito. Em até 10 minutos os números novos aparecem.':'Anotado! Agora o painel mostra quanto ficou com você.');await iniciar()}
+  catch(er){$('eQuem').textContent=er.message}finally{ocupado(f,false)}};
 $('fConectar').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eConectar').textContent='';
   const dados=plat==='kiwify'?{plataforma:'kiwify',client_id:$('iKid').value,client_secret:$('iKsec').value,account_id:$('iKacc').value}:{plataforma:'hotmart',basic:$('iBasic').value};
   try{await api('conectar',dados);['iBasic','iKid','iKsec','iKacc'].forEach(x=>$(x).value='');toast(NOME[plat]+' ligada. Buscando as vendas…');await iniciar()}

@@ -83,7 +83,14 @@ try {
                 'webhook' => rtrim((string)cfg('url_app'), '/') . '/webhook.php?id=' . $c['webhook_id'],
             ], conexoes_do_usuario((int)$u['id']));
             responder(200, ['email' => $u['email'], 'nome' => $u['nome'], 'conexoes' => $cons, 'eduzz' => eduzz_disponivel(),
-                'compras' => ($u['plano'] ?? 'dona') === 'dona' ? ['url' => url_compras(), 'fundadores' => fundadores_vendidos()] : null]);
+                'compras' => ($u['plano'] ?? 'dona') === 'dona' ? ['url' => url_compras(), 'fundadores' => fundadores_vendidos()] : null,
+                'quem' => quem_sou_eu((int)$u['id'])]);
+
+        case 'POST quem':
+            if (!limite('quem:' . $u['id'], 20, 3600)) {
+                responder(429, ['erro' => 'Muitas tentativas. Espere um pouco.']);
+            }
+            responder(200, ['ok' => true, 'refazendo' => confirmar_dono((int)$u['id'], (string)(corpo()['id'] ?? ''))]);
 
         case 'POST conectar':
             if (!limite('conectar:' . $u['id'], 10, 3600)) {

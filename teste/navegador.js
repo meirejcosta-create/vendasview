@@ -41,7 +41,24 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   ok(true, 'credencial certa mostra a tela de espera');
   console.log(sync().trim());
   await p.reload();
+  // Auditoria P0-3: antes de mostrar "quanto ficou com você", a cliente diz qual nome é o dela.
+  await p.waitForSelector('#fQuem:not([hidden])');
+  const ops = await p.$$eval('#lQuem label', ls => ls.map(l => l.textContent.trim()));
+  console.log('Nomes:', ops.join(' | '));
+  ok(ops.length === 3 && ops[0] === 'Eu · 5 vendas' && ops[1] === 'Sócia Ana · 2 vendas' && ops[2] === 'Paulo Outro · 1 venda', 'pergunta "qual destes nomes é você" com os 3 nomes, do que mais vende para o que menos vende (afiliada fica de fora)');
+  const quem0 = await p.evaluate(async () => (await (await fetch('api.php?acao=eu')).text()));
+  ok(!/UCODE-/.test(quem0), 'o código interno da Hotmart de cada pessoa não vai para a tela');
+  await p.click('#bNaoAchei');
+  ok(await p.evaluate(() => !document.getElementById('pNaoAchei').hidden), '"Não me achei na lista" mostra o e-mail de ajuda');
+  const forjado = await p.evaluate(async () => (await fetch('api.php?acao=quem', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-VV': '1' }, body: JSON.stringify({ id: 'x'.repeat(16) }) })).status);
+  ok(forjado === 400, 'nome que não está na lista é recusado');
+  await p.screenshot({ path: tmp + '/tela-quem.png', fullPage: true });
+  await p.click('#lQuem label:nth-child(1)'); await p.click('#bQuem');
   await p.waitForFunction(() => document.getElementById('gate').hidden && /Você ficou com/.test(document.getElementById('heroH').textContent));
+  ok((await p.textContent('#foot')).includes('Você nas vendas: Eu'), 'rodapé mostra "Você nas vendas: Eu" com o link Trocar');
+  // Auditoria P0-2: T5 (sem comissões) e T6 (comissão em dólar sem câmbio) ficam à parte, fora dos totais.
+  const pend = (await p.textContent('#pendTx')).replace(/\u00a0/g, ' ');
+  ok(!(await p.evaluate(() => document.getElementById('pend').hidden)) && pend.includes('R$ 150,00 em 2 vendas ainda sem a divisão da plataforma') && (pend.match(/Aguardando Hotmart/g) || []).length === 2, 'T5 e T6 aparecem à parte: "R$ 150,00 em 2 vendas ainda sem a divisão", com o selo Aguardando Hotmart');
   const tx = (await p.textContent('#kpis')).replace(/\u00a0/g, ' ');
   console.log('KPIs:', tx.replace(/\s+/g, ' '));
   ok(/Vendas\s*3/.test(tx), '3 vendas em reais (T1, T2, T4)');
@@ -59,6 +76,10 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   fs.writeFileSync(tmp + '/sem_t2', '1');
   const db = execFileSync('php', ['-r', 'require "' + __dirname + '/../servidor/lib.php"; db()->exec("UPDATE conexoes SET precisa_sync=1"); echo "";'], { env: process.env });
   console.log(sync().trim());
+  const ainda = execFileSync('php', ['-r', 'require "' + __dirname + '/../servidor/lib.php"; echo db()->query("SELECT COUNT(*) FROM vendas WHERE transacao=\'T2\'")->fetchColumn();'], { env: process.env }).toString();
+  ok(ainda === '1', 'auditoria P0-1: venda que sumiu uma vez continua no painel (pode ter sido resposta incompleta)');
+  execFileSync('php', ['-r', 'require "' + __dirname + '/../servidor/lib.php"; db()->exec("UPDATE conexoes SET precisa_sync=1"); echo "";'], { env: process.env });
+  console.log(sync().trim());
   // webhook
   const eu = await p.evaluate(async () => (await (await fetch('api.php?acao=eu')).json()));
   const w = await p.evaluate(async u => (await fetch(u.replace('http://127.0.0.1:8781', ''))).status, eu.conexoes[0].webhook);
@@ -71,7 +92,7 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   await p.reload();
   await p.waitForFunction(() => /Você ficou com/.test(document.getElementById('heroH').textContent));
   const tx2 = await p.textContent('#kpis');
-  ok(/Vendas\s*2/.test(tx2), 'venda reembolsada (T2) saiu do painel');
+  ok(/Vendas\s*2/.test(tx2), 'venda reembolsada (T2) saiu do painel depois de sumir em duas rodadas seguidas');
   // segredo não aparece em nenhuma resposta
   const tudo = await p.evaluate(async () => (await (await fetch('api.php?acao=eu')).text()) + (await (await fetch('api.php?acao=dados')).text()));
   ok(!/sec-certo|cid-certo|YmFzaWMt/.test(tudo), 'credenciais nunca voltam para a tela');
