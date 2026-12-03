@@ -59,7 +59,7 @@ receber_compra_hotmart(['id' => 'c1', 'event' => 'PURCHASE_APPROVED', 'data' => 
 $antes = count(emails()); // e-mail de acesso do Caio
 sequencia_rodar($t0 + 3 * $D + 60);
 $e = array_slice(emails(), $antes);
-ok(count($e) === 1 && $e[0]['para'] === 'bia@exemplo.com' && $e[0]['assunto'] === 'Seu sócio pediu o extrato do mês', 'dia 3: e-mail 2 só para quem não comprou');
+ok(count($e) === 1 && $e[0]['para'] === 'bia@exemplo.com' && $e[0]['assunto'] === 'Seu coprodutor pediu o extrato do mês', 'dia 3: e-mail 2 só para quem não comprou');
 ok(db()->query("SELECT saiu FROM sequencia WHERE email='caio@exemplo.com'")->fetchColumn() === 'comprou', 'quem comprou sai da sequência');
 
 // cron parado por dias: manda só o próximo, um por dia

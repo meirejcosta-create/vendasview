@@ -1792,9 +1792,9 @@ function sequencia_email(int $n, string $email): array
                . "Ver como funciona: " . $u('/') . "\n\nÓli";
             break;
         case 2:
-            $a = 'Seu sócio pediu o extrato do mês';
-            $t = "Pergunta rápida: se o seu sócio, ou o seu contador, pedisse agora quanto foi para cada coprodutor no último trimestre, quanto tempo você levaria para responder?\n\n"
-               . "No VendasView, essa resposta é o extrato dos sócios: uma coluna por coprodutor, venda a venda. Você escolhe o período, confere e copia a tabela para mandar.\n\n"
+            $a = 'Seu coprodutor pediu o extrato do mês';
+            $t = "Pergunta rápida: se o seu coprodutor, ou o seu contador, pedisse agora quanto cada coprodutor recebeu no último trimestre, quanto tempo você levaria para responder?\n\n"
+               . "No VendasView, essa resposta é o extrato dos coprodutores: uma coluna por coprodutor, venda a venda. Você escolhe o período, confere e copia a tabela para mandar.\n\n"
                . "Vale também se você é o coprodutor: dá para ver quanto recebeu de cada parceria.\n\n"
                . "Ver o painel: " . $u('/demo/') . "\n\nÓli";
             break;
