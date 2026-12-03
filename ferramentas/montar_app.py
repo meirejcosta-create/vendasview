@@ -224,7 +224,7 @@ TXT={
  'placeholder':'Cole aqui o código Basic',
  'seguranca':'O VendasView só lê suas vendas. Não muda nada na sua conta.',
  'dica':'Fechou a janela antes de copiar? Tudo bem: apague essa credencial na Hotmart e crie outra.',
- 'ajuda':'Travou em algum passo? Veja a <a href="https://vendasview.com/ajuda.html" target="_blank" rel="noopener">página de ajuda</a> ou escreva para <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a> que a gente te ajuda.',
+ 'ajuda':'Travou em algum passo? Veja a <a href="https://vendasview.com/ajuda" target="_blank" rel="noopener">página de ajuda</a> ou escreva para <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a> que a gente te ajuda.',
 }
 G='#a8802a'
 def tela(conteudo):

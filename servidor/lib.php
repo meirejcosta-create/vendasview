@@ -305,7 +305,7 @@ function pedir_codigo(string $email, string $ip): void
             enviar_email($email, 'Seu acesso ao VendasView não está ativo',
                 "Olá!\n\nRecebemos um pedido para entrar no VendasView com este e-mail, mas a assinatura dele não está ativa agora.\n\n" .
                 "Para voltar a ver o seu painel, assine de novo em https://vendasview.com. Suas conexões continuam guardadas.\n\n" .
-                'Ficou com alguma dúvida? Veja a página de ajuda em https://vendasview.com/ajuda.html ou escreva para ' . suporte() . " que a gente ajuda.\n\nEquipe VendasView");
+                'Ficou com alguma dúvida? Veja a página de ajuda em https://vendasview.com/ajuda ou escreva para ' . suporte() . " que a gente ajuda.\n\nEquipe VendasView");
         }
         return;
     }
@@ -1630,7 +1630,7 @@ function email_de_acesso(string $email, string $nome): void
         "2. Entre com o mesmo e-mail que você usou na compra. Vamos mandar um código de acesso para ele.\n" .
         "3. Conecte sua conta Hotmart ou Kiwify. O passo a passo na tela guia você do início ao fim.\n\n" .
         "A conexão é só de leitura: o VendasView vê suas vendas, mas não muda nada na sua conta.\n\n" .
-        'Ficou com alguma dúvida? Veja a página de ajuda em https://vendasview.com/ajuda.html ou escreva para ' . suporte() . " que a gente ajuda.\n\nUm abraço,\nEquipe VendasView");
+        'Ficou com alguma dúvida? Veja a página de ajuda em https://vendasview.com/ajuda ou escreva para ' . suporte() . " que a gente ajuda.\n\nUm abraço,\nEquipe VendasView");
 }
 
 function fundadores_vendidos(): int

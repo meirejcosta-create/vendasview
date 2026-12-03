@@ -4,120 +4,61 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Política de Privacidade · VendasView</title>
-<meta name="description" content="Conecte as plataformas onde você vende seus cursos e infoprodutos e veja, numa tela só, quanto vendeu e quanto é seu de verdade depois de taxas, coprodutores e afiliados.">
-<meta property="og:title" content="VendasView · Veja quanto cada venda deixa no seu bolso">
-<meta property="og:description" content="Faturamento é o que a plataforma mostra. O VendasView mostra quanto é seu de verdade.">
-<meta property="og:url" content="https://vendasview.com/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fdfaf2;--panel:#fff;--ink:#2a2418;--soft:#6f644f;--gold:#a8802a;--goldtx:#86631a;--line:#ece2cc;--sun:#f3dfa2;--sun2:#f6e8bd;--tint:#fbf4e2;--you:#2e7d55;--hot:#c4583f;--co:#4f5ba8;--af:#9a4f8c}
+:root{--bg:#fdfaf2;--ink:#2a2418;--soft:#6a5f4a;--goldtx:#86631a;--line:#ece2cc}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,-apple-system,Segoe UI,sans-serif}
 a{color:var(--goldtx)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.brand svg{width:40px;height:40px;flex:none}
-.word{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1}
-.word span{font-weight:500}
-.btn{display:inline-block;background:linear-gradient(135deg,#d9b354,#a8802a);color:#fff;font-weight:700;text-decoration:none;border:0;border-radius:999px;padding:15px 26px;font-size:17px;cursor:pointer;box-shadow:0 6px 18px rgba(168,128,42,.28);font-family:inherit;text-align:center}
-.btn:hover{filter:brightness(1.05)}
-.btn.ghost{background:#fff;color:var(--goldtx);border:2px solid var(--sun);box-shadow:none}
-.btn.small{padding:10px 18px;font-size:15px}
-.hero{display:grid;gap:40px;align-items:center;padding:36px 0 56px}
-@media(min-width:900px){.hero{grid-template-columns:1.05fr .95fr;padding:56px 0 80px}}
-h1{font-size:clamp(34px,6vw,56px);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
-h1 em{font-style:normal;background:linear-gradient(180deg,transparent 58%,var(--sun) 58%)}
-.apoio{font-size:clamp(19px,2.4vw,22px);font-weight:600;color:var(--goldtx);margin:0 0 14px}
-.lead{color:var(--soft);font-size:18px;margin:0 0 26px}
-.micro{font-size:14px;color:var(--soft);margin-top:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 10px 30px rgba(120,90,20,.08)}
-.ex-h{font-weight:800;font-size:20px;line-height:1.3;margin:0 0 4px}
-.ex-h b{color:var(--you)}
-.ex-s{font-size:14px;color:var(--soft);margin:0 0 16px}
-.ribbon{display:flex;height:46px;border-radius:12px;overflow:hidden;margin-bottom:16px}
-.ribbon div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
-.leg{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.leg li{display:flex;align-items:center;gap:10px;font-size:15px}
-.leg i{width:14px;height:14px;border-radius:4px;flex:none}
-.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
-.tagex{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--goldtx);background:var(--tint);border-radius:999px;padding:4px 10px;margin-bottom:12px}
-section{padding:56px 0}
-section.alt{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-h2{font-size:clamp(28px,4.2vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
-.narrow{max-width:720px}
-.narrow p{margin:0 0 14px}
-.steps{display:grid;gap:18px;counter-reset:s;margin-top:10px}
-@media(min-width:800px){.steps{grid-template-columns:repeat(3,1fr)}}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--sun);color:var(--goldtx);font-weight:800;margin-bottom:12px}
-.step h3{margin:0 0 6px;font-size:19px}
-.step p{margin:0;color:var(--soft)}
-.grid{display:grid;gap:16px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1000px){.grid.g3{grid-template-columns:repeat(3,1fr)}}
-.feat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px;border-left:6px solid var(--gold)}
-.feat h3{margin:0 0 4px;font-size:18px}
-.feat p{margin:0;color:var(--soft);font-size:16px}
-.feat.you{border-left-color:var(--you)}.feat.hot{border-left-color:var(--hot)}.feat.co{border-left-color:var(--co)}.feat.af{border-left-color:var(--af)}
-ul.chk{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
-ul.chk li{padding-left:32px;position:relative}
-ul.chk li:before{content:"";position:absolute;left:0;top:5px;width:20px;height:20px;border-radius:50%;background:var(--you) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
-.demo{display:grid;gap:22px;align-items:center}
-@media(min-width:850px){.demo{grid-template-columns:1fr auto}}
-form{display:grid;gap:14px}
-label{font-weight:600;font-size:15px;display:grid;gap:6px}
-input,select{font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
-input:focus,select:focus{outline:3px solid var(--sun);border-color:var(--gold)}
-.hint{font-weight:400;color:var(--soft);font-size:13px}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.ok{display:none;text-align:center}
-.ok h3{font-size:26px;margin:6px 0 8px;color:var(--you)}
-.err{color:var(--hot);font-size:15px;min-height:1em;margin:0}
-.lista{display:grid;gap:30px}
-@media(min-width:900px){.lista{grid-template-columns:.9fr 1.1fr;align-items:start}}
-details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
-summary{font-weight:700;cursor:pointer;font-size:17px}
-details p{margin:10px 0 0;color:var(--soft)}
-footer{padding:40px 0 50px;font-size:14px;color:var(--soft)}
-footer .brand svg{width:30px;height:30px}
-footer .word{font-size:18px}
-footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
-[hidden]{display:none!important}
+.wrap{max-width:720px;margin:0 auto;padding:24px 16px 60px}
+.brand{font-size:22px;font-weight:800;text-decoration:none;color:var(--ink)}.brand span{font-weight:500}
+h1{font-size:34px;line-height:1.15;margin:28px 0 4px}
+h2{font-size:21px;margin:30px 0 8px}
+p,li{margin:0 0 12px}
+.micro{font-size:14px;color:var(--soft)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;font-size:14px;color:var(--soft)}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-<symbol id="logo" viewBox="0 0 48 48">
-<linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9cb7a"/><stop offset="1" stop-color="#a8802a"/></linearGradient><rect width="48" height="48" rx="13" fill="url(#gd)"/>
-<path d="M6 24c4.5-7.5 10.6-11.5 18-11.5S37.5 16.5 42 24c-4.5 7.5-10.6 11.5-18 11.5S10.5 31.5 6 24z" fill="#fffdf8"/>
-<circle cx="24" cy="24" r="9" fill="#2e7d55"/>
-<path d="M24 15a9 9 0 0 1 8.6 6.3L24 24z" fill="#c4583f"/>
-<path d="M32.6 21.3A9 9 0 0 1 29.8 30.9L24 24z" fill="#4f5ba8"/>
-<path d="M29.8 30.9A9 9 0 0 1 26.5 32.6L24 24z" fill="#9a4f8c"/>
-<circle cx="24" cy="24" r="3.6" fill="#2a2418"/>
-<circle cx="22.6" cy="22.4" r="1.2" fill="#e9cb7a"/>
-</symbol></defs></svg>
 <div class="wrap">
-<header class="top"><a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></a><a class="btn small" href="/#lista">Entrar na lista</a></header>
-<div class="narrow" style="padding:20px 0 60px">
-<h1 style="font-size:36px">Política de Privacidade</h1>
+<a class="brand" href="/">Vendas<span>View</span></a>
+<h1>Política de Privacidade</h1>
 <p class="micro">Última atualização: 2 de dezembro de 2026</p>
-<h2 style="font-size:22px;margin-top:28px">Quais dados coletamos</h2>
-<p>Na lista de espera, pedimos seu nome, seu e-mail, seu WhatsApp (opcional) e a plataforma onde você vende. Não pedimos senhas nem dados de pagamento.</p>
-<h2 style="font-size:22px">Para que usamos</h2>
-<p>Só para falar com você sobre o VendasView: avisar do lançamento, enviar a condição de fundador e entender quais plataformas devem ser integradas primeiro. Não vendemos nem compartilhamos seus dados com terceiros para publicidade.</p>
-<h2 style="font-size:22px">Base legal e guarda</h2>
-<p>Usamos seus dados com o seu consentimento, dado ao enviar o formulário (Lei Geral de Proteção de Dados, Lei 13.709/2018). Eles ficam guardados em servidor protegido e são mantidos enquanto a lista de espera existir ou até você pedir para sair.</p>
-<h2 style="font-size:22px">Seus direitos</h2>
-<p>Você pode pedir a qualquer momento para ver, corrigir ou apagar seus dados, ou para sair da lista. Basta escrever para o e-mail de contato do VendasView, que será publicado nesta página em breve.</p>
-<h2 style="font-size:22px">Quando o app for lançado</h2>
-<p>A conexão do VendasView com as plataformas de venda será só de leitura. Antes do lançamento, esta política será atualizada para explicar em detalhe como os dados de venda são tratados.</p>
-<p style="margin-top:28px"><a href="/">Voltar para o início</a></p>
-</div></div>
-<footer><div class="wrap"><p>O VendasView é um produto independente e não é afiliado, patrocinado nem endossado pela Hotmart, Kiwify, Eduzz ou Monetizze.</p></div></footer>
-</body></html>
+
+<p>Esta política explica quais dados o VendasView trata no site vendasview.com e no painel, para quê, e como você controla isso. Ela segue a Lei Geral de Proteção de Dados (Lei 13.709/2018).</p>
+
+<p><b>Quem é o responsável:</b> MEIRE J COSTA EVENTOS LTDA, CNPJ 54.772.250/0001-79, contato: <a href="mailto:contato@vendasview.com">contato@vendasview.com</a>.</p>
+
+<h2>1. Calculadora do líquido</h2>
+<p>A conta é feita no seu navegador. Os valores que você digita não são enviados nem guardados por nós. Para medir nossos anúncios, e só se você aceitar os cookies de medição, registramos que um cálculo foi feito, se há coprodutor ou afiliado e uma faixa de faturamento (acima ou abaixo de um valor de referência), sem nenhum valor digitado.</p>
+
+<h2>2. E-mail e lista de espera</h2>
+<p>Se você deixar seu e-mail (e, na lista de espera, nome, WhatsApp opcional e plataforma), usamos esses dados só para enviar o link da calculadora, uma sequência curta de e-mails sobre o VendasView e avisos do produto. A base legal é o seu consentimento, que você pode retirar a qualquer momento respondendo um e-mail com SAIR ou escrevendo para o contato abaixo.</p>
+
+<h2>3. Cookies e pixel da Meta</h2>
+<p>Usamos cookies necessários para o site funcionar e, só depois que você clica em "Aceitar", o pixel da Meta (Facebook e Instagram) para medir e melhorar nossos anúncios. Se escolher "Só os essenciais", o pixel não é carregado. Para mudar a escolha, limpe os dados do site no seu navegador e o aviso volta a aparecer.</p>
+
+<h2>4. Compra e assinatura</h2>
+<p>O pagamento é feito na plataforma de pagamento (Hotmart). Não recebemos nem guardamos dados do seu cartão. Recebemos da plataforma os dados necessários para liberar seu acesso: nome, e-mail, plano e situação da assinatura.</p>
+
+<h2>5. Dados de vendas no painel</h2>
+<p>Ao conectar sua conta da Hotmart ou da Kiwify, o VendasView lê, pela API oficial e só para leitura, as suas vendas, comissões, taxas e as divisões com coprodutores e afiliados. Esses dados servem só para montar o seu painel e os seus extratos. Não alteramos produtos, ofertas, preços nem pagamentos, não vendemos esses dados e não os usamos em anúncios. Você pode desconectar a conta quando quiser e pedir que os dados sejam apagados.</p>
+
+<h2>6. Com quem compartilhamos</h2>
+<p>Só com os serviços necessários para o VendasView funcionar: hospedagem (Hostinger), plataformas de venda que você conectar, plataforma de pagamento e, se você aceitar os cookies de medição, a Meta. Não vendemos dados pessoais.</p>
+
+<h2>7. Por quanto tempo guardamos</h2>
+<p>Enquanto você estiver na lista, for assinante ou até pedir a exclusão, além do prazo que a lei exigir para registros fiscais.</p>
+
+<h2>8. Seus direitos</h2>
+<p>Você pode pedir acesso, correção, portabilidade ou exclusão dos seus dados, e retirar o consentimento, escrevendo para <a href="mailto:contato@vendasview.com">contato@vendasview.com</a>. Respondemos em até 15 dias.</p>
+
+<footer>
+<p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
+<p><a href="/">Voltar para o início</a></p>
+</footer>
+</div>
+</body>
+</html>

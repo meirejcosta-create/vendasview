@@ -128,7 +128,7 @@ footer .word{font-size:19px}
 <circle cx="22.6" cy="22.4" r="1.2" fill="#e9cb7a"/>
 </symbol></defs></svg>
 
-<div style="background:#2e7d55;color:#fff;text-align:center;padding:8px 12px;font:600 14px/1.4 Manrope,system-ui,sans-serif">Demonstração com dados fictícios · <a href="/#lista" style="color:#fff;text-decoration:underline">Entrar na lista de espera</a></div>
+<div style="background:#2e7d55;color:#fff;text-align:center;padding:8px 12px;font:600 14px/1.4 Manrope,system-ui,sans-serif">Demonstração com dados fictícios · <a href="/#oferta" style="color:#fff;text-decoration:underline">Assinar</a></div>
 <div class="top">
   <div class="wrap nav">
     <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><div><div class="word">Vendas<span>View</span></div><div class="tag">Veja quanto cada venda deixa no seu bolso</div></div></div>
@@ -210,7 +210,7 @@ footer .word{font-size:19px}
 <footer><div class="wrap">
   <div class="brand"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></div>
   <div id="foot"></div>
-  <p>VendasView é uma ferramenta independente para produtores e não é um produto da Hotmart, da Kiwify nem da Eduzz.</p>
+  <p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
 </div></footer>
 <div class="toast" id="toast" role="status"></div>
 
@@ -374,7 +374,7 @@ $('fProd').onchange=e=>{st.p=e.target.value;st.shown=100;render()};
 $('fCo').onchange=e=>{st.co=e.target.value;st.shown=100;render()};
 Promise.resolve(gerarDemo()).then(j=>{D=j;
   $('acct').textContent=`Hotmart e Kiwify de ${D.meta.conta} · ${fdate(D.meta.inicio)} a ${fdate(D.meta.fim)} · atualizado em ${D.meta.atualizado}`;
-  $('foot').innerHTML=`<p><b>Demonstração.</b> Todos os números, produtos e nomes desta tela são fictícios. Na versão real, o VendasView lê as vendas da sua plataforma (Hotmart, Kiwify, Eduzz e outras) só para leitura, sem alterar nada na sua conta.</p><p><a href="/#lista">Quero entrar na lista de espera</a></p>`;
+  $('foot').innerHTML=`<p><b>Demonstração.</b> Todos os números, produtos e nomes desta tela são fictícios. Na versão real, o VendasView lê as vendas da sua plataforma (Hotmart e Kiwify; Eduzz em breve) só para leitura, sem alterar nada na sua conta.</p><p><a href="/#oferta">Quero assinar</a></p>`;
   controls();render()}).catch(()=>{$('heroH').textContent='Não consegui carregar os dados.'});
 }
 </script>
