@@ -11,4 +11,5 @@ sleep 1
 php teste/compras.php
 php teste/auditoria.php
 php teste/sequencia.php
+php teste/juros.php
 node teste/navegador.js

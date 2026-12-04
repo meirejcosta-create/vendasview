@@ -142,6 +142,12 @@ function migrar(PDO $pdo): void
         $pdo->exec("UPDATE conexoes SET inicial_ok=0, precisa_sync=1 WHERE usuario_id IN (SELECT id FROM usuarios WHERE plano='dona')");
         gravar_meta($pdo, 'versao', '7');
     }
+    if ($v < 8) {
+        // Juros do parcelamento separados da taxa, e "Club" da Hotmart contado como taxa: todas as conexões buscam de novo.
+        $pdo->exec('ALTER TABLE vendas ADD COLUMN juros DECIMAL(14,2) NOT NULL DEFAULT 0');
+        $pdo->exec('UPDATE conexoes SET inicial_ok=0, precisa_sync=1');
+        gravar_meta($pdo, 'versao', '8');
+    }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
         $email = strtolower(trim($u['email'] ?? ''));
@@ -687,7 +693,7 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
         }
         $moeda = strtoupper($p['price']['currency_code'] ?? 'BRL');
         $bruto = (float)($p['price']['value'] ?? 0);
-        $voce = $cop = $af = 0.0;
+        $voce = $cop = $af = $club = 0.0;
         $cps = [];
         $afNome = '';
         $com = $porTransacao[$t] ?? null;
@@ -708,6 +714,8 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
             $src = strtoupper($c['source'] ?? '');
             if (($quem['ucode'] ?? '') === $ucodeDono && $ucodeDono !== '') {
                 $voce += $v;
+            } elseif (in_array(mb_strtolower(trim((string)($quem['name'] ?? ''))), ['club', 'hotmart', 'hotmart club'], true)) {
+                $club += $v; // cobrança da própria Hotmart (área de membros), não é coprodutor
             } elseif ($src === 'AFFILIATE') {
                 $af += $v;
                 $afNome = (string)($quem['name'] ?? '');
@@ -721,6 +729,17 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
         $cop = round($cop, 2);
         $af = round($af, 2);
         $taxa = $pendente ? 0.0 : max(0.0, round($bruto - $voce - $cop - $af, 2));
+        // Juros do parcelamento: o comprador paga e ficam com a Hotmart. É o que sobra da taxa além da tarifa
+        // informada (hotmart_fee.total) e do "Club". Sem a tarifa na resposta, fica tudo como taxa.
+        $juros = 0.0;
+        $fee = $p['hotmart_fee']['total'] ?? null;
+        $feeMoeda = strtoupper((string)($p['hotmart_fee']['currency_code'] ?? $moeda));
+        if (!$pendente && is_numeric($fee) && $feeMoeda === $moeda) {
+            $juros = max(0.0, round($taxa - (float)$fee - $club, 2));
+            if ($juros < 0.05) {
+                $juros = 0.0; // diferença de centavos não é juros
+            }
+        }
         $liquido = $bruto - $taxa; // percentual de coprodução é sobre a venda já sem a taxa Hotmart
         foreach ($cps as $i => $z) {
             $cps[$i][2] = (!$pendente && $liquido > 0) ? round($z[1] / $liquido * 100, 1) : null;
@@ -737,6 +756,7 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
             'bruto' => round($bruto, 2),
             'voce' => round($voce, 2),
             'taxa' => round($taxa, 2),
+            'juros' => $juros,
             'coprod' => round($cop, 2),
             'afiliado' => round($af, 2),
             'afiliado_nome' => $afNome,
@@ -766,7 +786,7 @@ function gravar_linhas(int $uid, string $plataforma, array $linhas, ?int $agora 
 {
     $agora = $agora ?? time();
     $cols = ['usuario_id', 'plataforma', 'transacao', 'pedido_ms', 'data', 'produto_id', 'produto_nome', 'oferta', 'moeda',
-        'bruto', 'voce', 'taxa', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome',
+        'bruto', 'voce', 'taxa', 'juros', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome',
         'conciliacao', 'atualizado', 'pendente_desde'];
     $upd = array_slice($cols, 3, -1);
     $sql = 'INSERT INTO vendas (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
@@ -781,7 +801,7 @@ function gravar_linhas(int $uid, string $plataforma, array $linhas, ?int $agora 
     $st = db()->prepare($sql);
     foreach ($linhas as $l) {
         $l['conciliacao'] = $l['conciliacao'] ?? 'ok';
-        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c], array_slice($cols, 2, -2)),
+        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c] ?? ($c === 'juros' ? 0 : null), array_slice($cols, 2, -2)),
             [$agora, $l['conciliacao'] === 'ok' ? null : $agora]));
     }
 }
@@ -1342,7 +1362,7 @@ function dados_do_painel(array $u): array
         }
         $vendas[] = [
             'd' => $r['data'], 't' => $r['transacao'], 'p' => $pid, 'o' => $r['oferta'], 'm' => $r['moeda'],
-            'b' => (float)$r['bruto'], 'v' => (float)$r['voce'], 'h' => (float)$r['taxa'], 'c' => (float)$r['coprod'],
+            'b' => (float)$r['bruto'], 'v' => (float)$r['voce'], 'h' => (float)$r['taxa'], 'j' => (float)($r['juros'] ?? 0), 'c' => (float)$r['coprod'],
             'a' => (float)$r['afiliado'], 'af' => $r['afiliado_nome'] ?: null, 'cp' => $cp, 'pl' => $r['plataforma'],
         ];
         $deOutra = $r['plataforma'] === 'hotmart'

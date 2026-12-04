@@ -256,7 +256,7 @@ function since(){const end=new Date(D.meta.fim+'T23:59:59');const d=new Date(end
   if(st.per==='mes')return D.meta.fim.slice(0,7)+'-01';
   const n={'30d':30,'3m':91,'6m':182,'12m':366}[st.per];d.setDate(d.getDate()-n+1);return d.toISOString().slice(0,10)}
 function sel(prodOnly){const s=since();return D.vendas.filter(x=>x.d>=s&&x.m===st.cur&&(st.pl==='all'||x.pl===st.pl)&&(prodOnly===false||((st.p==='all'||x.p==st.p)&&(!st.co||x.cp.some(z=>z[0]===st.co)))))}
-function sum(arr){const t={n:arr.length,b:0,v:0,h:0,c:0,a:0,own:0};arr.forEach(x=>{t.b+=x.b;t.v+=x.v;t.h+=x.h;t.c+=x.c;t.a+=x.a;x.cp.forEach(z=>{if(z[3])t.own+=z[1]})});return t}
+function sum(arr){const t={n:arr.length,b:0,v:0,h:0,j:0,c:0,a:0,own:0};arr.forEach(x=>{t.b+=x.b;t.v+=x.v;t.h+=x.h;t.j+=x.j||0;t.c+=x.c;t.a+=x.a;x.cp.forEach(z=>{if(z[3])t.own+=z[1]})});return t}
 const PLN={hotmart:'Hotmart',kiwify:'Kiwify',eduzz:'Eduzz'};const plats=()=>[...new Set(D.vendas.map(x=>x.pl))];
 const PL=()=>st.pl!=='all'?PLN[st.pl]:(plats().length===1?PLN[plats()[0]]:'Plataformas');
 const pname=id=>(D.nomes[id]||('Produto '+id));
@@ -289,7 +289,7 @@ function kpis(t){
   $('kpis').innerHTML=box('Vendas',t.n.toLocaleString('pt-BR'),'transações aprovadas')+
    box('Faturamento bruto',money(t.b,c),'base das taxas e comissões','--ink')+
    box('Você recebeu',money(t.v,c),pct(t.v/t.b)+' do bruto','--you')+
-   box((PL()==='Plataformas'?'Plataformas ficaram':PL()+' ficou')+' com',money(t.h,c),pct(t.h/t.b)+' do bruto','--hot')+
+   box((PL()==='Plataformas'?'Plataformas ficaram':PL()+' ficou')+' com',money(t.h,c),t.j>0.005?`taxa ${money(t.h-t.j,c)} (${pct((t.h-t.j)/(t.b-t.j))} do seu preço) + juros do parcelamento ${money(t.j,c)}, pagos pelo comprador`:pct(t.h/t.b)+' do bruto','--hot')+
    box('Coprodutores',money(t.c,c),pct(t.c/t.b)+' do bruto'+(t.own?` · ${money(t.own,c)} para suas empresas`:''),'--co')+
    box('Afiliados',money(t.a,c),pct(t.a/t.b)+' do bruto','--af');
 }
