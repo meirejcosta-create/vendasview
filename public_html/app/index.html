@@ -352,8 +352,8 @@ const CAT=[['v','Você recebeu','--you'],['h','Taxas da plataforma','--hot'],['c
 let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',pl:'all',shown:100},sortBy={};
 const sym=c=>c==='USD'?'US$\u00a0':c==='EUR'?'€\u00a0':'R$\u00a0';
 const money=(v,c)=>sym(c)+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const mshort=v=>v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toLocaleString('pt-BR');
-const mbig=(v,c)=>v>=1000?sym(c)+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':money(v,c);
+const mshort=v=>v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toLocaleString('pt-BR');
+const mbig=(v,c)=>v>=1e6?sym(c)+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+(v>=2e6?' milhões':' milhão'):v>=1000?sym(c)+(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':money(v,c);
 const pct=x=>isFinite(x)?(x*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%':'–';
 const fdate=d=>{const [y,m,dd]=d.split('-');return dd+'/'+m+'/'+y};
 
