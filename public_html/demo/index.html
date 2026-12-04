@@ -46,6 +46,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-
 .legend div{display:grid;gap:1px;padding-left:12px;border-left:4px solid}
 .legend span{font-size:13.5px;color:var(--soft);font-weight:600}
 .legend b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.legend div{min-width:0}
 .legend em{font-style:normal;font-size:13.5px;color:var(--soft);line-height:1.35}
 .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding-block:10px}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
@@ -281,8 +282,10 @@ function hero(t){
   $('splitSub').textContent=t.b?`Tudo o que foi vendido de ${fdate(since())} a ${fdate(D.meta.fim)}, dividido entre você, taxas da plataforma, coprodutores e afiliados.`:'';
   const parts=CAT.map(([k,l,col])=>({l,col,v:t[k],p:t.b?t[k]/t.b:0}));
   $('split').innerHTML=t.b?parts.filter(x=>x.p>0).map(x=>`<div title="${x.l}" style="width:${x.p*100}%;background:var(${x.col})">${x.p>=.2?esc(mbig(x.v,c)):x.p>=.07?Math.round(x.p*100)+'%':''}</div>`).join(''):'<div style="width:100%;background:var(--rest)"></div>';
-  $('legend').innerHTML=parts.map(x=>`<div style="border-color:var(${x.col})"><span>${x.l}</span><b>${money(x.v,c)}</b><em>${pct(x.p)} do total</em><em>${sym(c)+(x.p*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} a cada ${sym(c)}100</em></div>`).join('');
+  $('legend').innerHTML=parts.map(x=>`<div style="border-color:var(${x.col})"><span>${x.l}</span><b>${money(x.v,c)}</b><em>${pct(x.p)} do total</em><em>${sym(c)+(x.p*100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})} a cada ${sym(c)}100</em></div>`).join('');fitNums('#legend b');
 }
+function fitNums(sel){document.querySelectorAll(sel).forEach(el=>{el.style.fontSize="";if(!el.clientWidth)return;let f=parseFloat(getComputedStyle(el).fontSize);while(el.scrollWidth>el.clientWidth+1&&f>11){f-=0.5;el.style.fontSize=f+'px'}})}
+addEventListener('resize',()=>{fitNums('#legend b');fitNums('#kpis strong')});
 function kpis(t){
   const c=st.cur;
   const box=(label,val,sub,col)=>`<div class="k" style="border-top-color:var(${col||'--rest'})"><span>${label}</span><strong>${val}</strong><small>${sub}</small></div>`;
@@ -292,6 +295,7 @@ function kpis(t){
    box((PL()==='Plataformas'?'Plataformas ficaram':PL()+' ficou')+' com',money(t.h,c),t.j>0.005?`taxa ${money(t.h-t.j,c)} (${pct((t.h-t.j)/(t.b-t.j))} do seu preço) + juros do parcelamento ${money(t.j,c)}, pagos pelo comprador`:pct(t.h/t.b)+' do bruto','--hot')+
    box('Coprodutores',money(t.c,c),pct(t.c/t.b)+' do bruto'+(t.own?` · ${money(t.own,c)} para suas empresas`:''),'--co')+
    box('Afiliados',money(t.a,c),pct(t.a/t.b)+' do bruto','--af');
+  fitNums('#kpis strong');
 }
 function chart(arr){
   const s=$('fig');const m={};arr.forEach(x=>{const k=x.d.slice(0,7);(m[k]=m[k]||{b:0,v:0});m[k].b+=x.b;m[k].v+=x.v});
