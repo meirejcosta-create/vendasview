@@ -186,7 +186,7 @@ async function iniciar(){
   if(qm)$('bTrocaQuem').onclick=()=>abrirQuem(eu.quem,true);
   pendentes();
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
-  if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
+  addTodas(D);if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
   controls();render();
 }
 $('fEmail').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eEmail').textContent='';

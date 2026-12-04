@@ -350,6 +350,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
 const CAT=[['v','Você recebeu','--you'],['h','Taxas da plataforma','--hot'],['c','Coprodutores','--co'],['a','Afiliados','--af']];
 let D=null,st={p:'all',co:'',per:'12m',cur:'BRL',pl:'all',shown:100},sortBy={};
+function addTodas(D){const vs=D.vendas;if(vs.some(x=>x.m==='TODAS')||new Set(vs.map(x=>x.m)).size<2)return;const k=v=>Math.round((v||0)*100)/100;
+  vs.slice().forEach(x=>{const r=x.m==='BRL'?1:x.x;if(!r)return;vs.push({...x,m:'TODAS',b:k(x.b*r),v:k(x.v*r),h:k(x.h*r),j:k(x.j*r),c:k(x.c*r),a:k(x.a*r),cp:x.cp.map(z=>[z[0],k(z[1]*r),z[2],z[3]])})});
+  if(vs.some(x=>x.m==='TODAS'))st.cur='TODAS'}
 const sym=c=>c==='USD'?'US$\u00a0':c==='EUR'?'€\u00a0':'R$\u00a0';
 const money=(v,c)=>sym(c)+(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
 const mshort=v=>v>=1e6?(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi':v>=1000?(v/1000).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil':Math.round(v).toLocaleString('pt-BR');
@@ -379,8 +382,8 @@ function controls(){
   $('fCo').value=st.co;
   const pls=plats();$('fPlat').innerHTML=pls.length>1?[['all','Todas as plataformas'],...pls.map(k=>[k,PLN[k]||k])].map(([k,l])=>`<button class="chip" data-pl="${esc(k)}" aria-pressed="${st.pl===k}">${esc(l)}</button>`).join(''):'';
   montaPer();$('fPer').innerHTML=PER.map(([k,l])=>`<button class="chip" data-per="${k}" aria-pressed="${st.per===k}">${l}</button>`).join('');
-  const curs=[...new Set(D.vendas.map(x=>x.m))];
-  $('fCur').innerHTML=curs.length>1?curs.map(c=>`<button class="chip" data-cur="${esc(c)}" aria-pressed="${st.cur===c}">${c==='BRL'?'Reais (R$)':c==='USD'?'Dólar (US$)':esc(c)}</button>`).join(''):'';
+  const curs=[...new Set(D.vendas.map(x=>x.m))].sort((a,b)=>(b==='TODAS')-(a==='TODAS'));
+  $('fCur').innerHTML=curs.length>1?curs.map(c=>`<button class="chip" data-cur="${esc(c)}" aria-pressed="${st.cur===c}">${c==='TODAS'?'Tudo em reais':c==='BRL'?'Só reais (R$)':c==='USD'?'Dólar (US$)':esc(c)}</button>`).join(''):'';
 }
 function hero(t){
   const c=st.cur,per=PER.find(p=>p[0]===st.per)[1].toLowerCase();
@@ -440,7 +443,7 @@ function table(id,cols,rows,opts={}){
 function render(){
   const arr=sel(),c=st.cur,M=v=>money(v,c);const t=sum(arr);
   const pn=st.p==='all'?'todos os produtos':pname(st.p);
-  $('scope').innerHTML=`Mostrando <b>${esc(pn)}</b>${st.co?` com o coprodutor <b>${esc(st.co)}</b>`:''} · ${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length.toLocaleString('pt-BR')} vendas em ${c==='BRL'?'reais':c==='USD'?'dólar':esc(c)}${st.p!=='all'||st.co?' · <a href="#" id="clr">ver tudo</a>':''}`;
+  $('scope').innerHTML=`Mostrando <b>${esc(pn)}</b>${st.co?` com o coprodutor <b>${esc(st.co)}</b>`:''} · ${st.pl!=='all'?' na '+esc(PL())+' ·':''} ${fdate(since())} a ${fdate(D.meta.fim)} · ${arr.length.toLocaleString('pt-BR')} vendas ${c==='TODAS'?'em todas as moedas, convertidas para reais pelo câmbio de cada venda':c==='BRL'?'em reais':c==='USD'?'em dólar':'em '+esc(c)}${st.p!=='all'||st.co?' · <a href="#" id="clr">ver tudo</a>':''}`;
   const clr=$('clr');if(clr)clr.onclick=e=>{e.preventDefault();st.p='all';st.co='';$('fProd').value='all';$('fCo').value='';render()};
   hero(t);kpis(t);chart(arr);anos();
   if(st.co){let g=0,ps={};arr.forEach(x=>x.cp.forEach(z=>{if(z[0]===st.co){g+=z[1];ps[x.p]=1}}));
@@ -535,7 +538,7 @@ async function iniciar(){
   if(qm)$('bTrocaQuem').onclick=()=>abrirQuem(eu.quem,true);
   pendentes();
   if(!D.vendas.length){$('heroH').textContent='Ainda não encontramos vendas aprovadas';$('heroP').textContent='Se você vendeu nos últimos 13 meses, espere a próxima atualização.';return}
-  if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
+  addTodas(D);if(!D.vendas.some(x=>x.m===st.cur))st.cur=D.vendas[0].m;
   controls();render();
 }
 $('fEmail').onsubmit=async e=>{e.preventDefault();const f=e.target;ocupado(f,true);$('eEmail').textContent='';

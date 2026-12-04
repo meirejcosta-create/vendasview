@@ -153,6 +153,12 @@ function migrar(PDO $pdo): void
         $pdo->exec('UPDATE conexoes SET inicial_ok=0, precisa_sync=1');
         gravar_meta($pdo, 'versao', '9');
     }
+    if ($v < 10) {
+        // Câmbio de cada venda em outra moeda (reais por unidade), para o total geral em reais: busca tudo de novo.
+        $pdo->exec('ALTER TABLE vendas ADD COLUMN cambio DECIMAL(16,8) NULL');
+        $pdo->exec('UPDATE conexoes SET inicial_ok=0, precisa_sync=1');
+        gravar_meta($pdo, 'versao', '10');
+    }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
         $email = strtolower(trim($u['email'] ?? ''));
@@ -705,9 +711,13 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
         // Sem o detalhe das comissões não dá para saber de quem é o dinheiro: a venda fica pendente (fora dos totais).
         $pendente = !$com || empty($com['commissions']);
         $taxaCambio = (float)($com['exchange_rate_currency_payout'] ?? 0);
+        $cambio = $moeda === 'BRL' ? 1.0 : null; // reais por unidade da moeda da venda
         foreach (($com['commissions'] ?? []) as $c) {
             $v = (float)($c['commission']['value'] ?? 0);
             $cm = strtoupper($c['commission']['currency_code'] ?? $moeda);
+            if ($cm === 'BRL' && $moeda !== 'BRL' && $taxaCambio > 0) {
+                $cambio = $taxaCambio;
+            }
             if ($cm !== $moeda) {
                 if ($taxaCambio <= 0) {
                     $pendente = true; // outra moeda sem câmbio informado: não soma valor sem converter
@@ -762,6 +772,7 @@ function montar_linhas_hotmart(array $historico, array $comissoes, string $ucode
             'voce' => round($voce, 2),
             'taxa' => round($taxa, 2),
             'juros' => $juros,
+            'cambio' => $cambio,
             'coprod' => round($cop, 2),
             'afiliado' => round($af, 2),
             'afiliado_nome' => $afNome,
@@ -791,7 +802,7 @@ function gravar_linhas(int $uid, string $plataforma, array $linhas, ?int $agora 
 {
     $agora = $agora ?? time();
     $cols = ['usuario_id', 'plataforma', 'transacao', 'pedido_ms', 'data', 'produto_id', 'produto_nome', 'oferta', 'moeda',
-        'bruto', 'voce', 'taxa', 'juros', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome',
+        'bruto', 'voce', 'taxa', 'juros', 'cambio', 'coprod', 'afiliado', 'afiliado_nome', 'coprodutores', 'produtor_ucode', 'produtor_nome',
         'conciliacao', 'atualizado', 'pendente_desde'];
     $upd = array_slice($cols, 3, -1);
     $sql = 'INSERT INTO vendas (' . implode(',', $cols) . ') VALUES (' . implode(',', array_fill(0, count($cols), '?')) . ')';
@@ -806,7 +817,7 @@ function gravar_linhas(int $uid, string $plataforma, array $linhas, ?int $agora 
     $st = db()->prepare($sql);
     foreach ($linhas as $l) {
         $l['conciliacao'] = $l['conciliacao'] ?? 'ok';
-        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c] ?? ($c === 'juros' ? 0 : null), array_slice($cols, 2, -2)),
+        $st->execute(array_merge([$uid, $plataforma], array_map(fn($c) => $l[$c] ?? ($c === 'juros' ? 0 : ($c === 'cambio' ? ($l['moeda'] === 'BRL' ? 1 : null) : null)), array_slice($cols, 2, -2)),
             [$agora, $l['conciliacao'] === 'ok' ? null : $agora]));
     }
 }
@@ -1367,7 +1378,7 @@ function dados_do_painel(array $u): array
         }
         $vendas[] = [
             'd' => $r['data'], 't' => $r['transacao'], 'p' => $pid, 'o' => $r['oferta'], 'm' => $r['moeda'],
-            'b' => (float)$r['bruto'], 'v' => (float)$r['voce'], 'h' => (float)$r['taxa'], 'j' => (float)($r['juros'] ?? 0), 'c' => (float)$r['coprod'],
+            'b' => (float)$r['bruto'], 'v' => (float)$r['voce'], 'h' => (float)$r['taxa'], 'j' => (float)($r['juros'] ?? 0), 'x' => isset($r['cambio']) ? (float)$r['cambio'] : null, 'c' => (float)$r['coprod'],
             'a' => (float)$r['afiliado'], 'af' => $r['afiliado_nome'] ?: null, 'cp' => $cp, 'pl' => $r['plataforma'],
         ];
         $deOutra = $r['plataforma'] === 'hotmart'

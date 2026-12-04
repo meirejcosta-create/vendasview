@@ -59,6 +59,10 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   // Auditoria P0-2: T5 (sem comissões) e T6 (comissão em dólar sem câmbio) ficam à parte, fora dos totais.
   const pend = (await p.textContent('#pendTx')).replace(/\u00a0/g, ' ');
   ok(!(await p.evaluate(() => document.getElementById('pend').hidden)) && pend.includes('R$ 150,00 em 2 vendas ainda sem a divisão da plataforma') && (pend.match(/Aguardando Hotmart/g) || []).length === 2, 'T5 e T6 aparecem à parte: "R$ 150,00 em 2 vendas ainda sem a divisão", com o selo Aguardando Hotmart');
+  const todas = (await p.textContent('#kpis')).replace(/\u00a0/g, ' ');
+  ok(/Vendas\s*4/.test(todas) && todas.includes('R$ 850,00') && todas.includes('R$ 485,00') && (await p.textContent('[data-cur="TODAS"]')).includes('Tudo em reais'),
+    'abre em "Tudo em reais": 4 vendas, bruto 600 + US$ 50 x 5 = R$ 850, você 260 + 225 = R$ 485');
+  await p.click('[data-cur="BRL"]');
   const tx = (await p.textContent('#kpis')).replace(/\u00a0/g, ' ');
   console.log('KPIs:', tx.replace(/\s+/g, ' '));
   ok(/Vendas\s*3/.test(tx), '3 vendas em reais (T1, T2, T4)');
@@ -91,6 +95,7 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   ok(f === 403, 'POST sem cabeçalho de proteção é recusado');
   await p.reload();
   await p.waitForFunction(() => /Você ficou com/.test(document.getElementById('heroH').textContent));
+  await p.click('[data-cur="BRL"]');
   const tx2 = await p.textContent('#kpis');
   ok(/Vendas\s*2/.test(tx2), 'venda reembolsada (T2) saiu do painel depois de sumir em duas rodadas seguidas');
   // segredo não aparece em nenhuma resposta
@@ -116,6 +121,7 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   console.log(sync().trim());
   await p.reload();
   await p.waitForFunction(() => document.querySelectorAll('[data-pl]').length === 3);
+  if (await p.$('[data-cur="BRL"]')) await p.click('[data-cur="BRL"]');
   const k1 = (await p.textContent('#kpis')).replace(/ /g, ' ');
   console.log('KPIs juntas:', k1.replace(/\s+/g, ' '));
   ok(/Vendas\s*5/.test(k1), 'Hotmart + Kiwify juntas: 5 vendas em reais (T1, T4, K1, K3, K4; K2 reembolsada fica fora)');
@@ -154,6 +160,7 @@ const sync = (env = {}) => execFileSync('php', [__dirname + '/../servidor/sincro
   console.log(sync().trim());
   await p.reload();
   await p.waitForFunction(() => document.querySelectorAll('[data-pl]').length === 4);
+  if (await p.$('[data-cur="BRL"]')) await p.click('[data-cur="BRL"]');
   const e1 = (await p.textContent('#kpis')).replace(/\u00a0/g, ' ');
   console.log('KPIs três:', e1.replace(/\s+/g, ' '));
   ok(/Vendas\s*7/.test(e1) && e1.includes('R$ 1.050,00') && e1.includes('R$ 580,50') && e1.includes('R$ 100,00') && e1.includes('R$ 339,50') && e1.includes('R$ 30,00'), 'três juntas: 7 vendas, bruto R$ 1.050, você R$ 580,50, taxas R$ 100, coprodutores R$ 339,50, afiliados R$ 30');

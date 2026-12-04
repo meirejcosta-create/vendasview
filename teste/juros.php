@@ -30,5 +30,12 @@ ok($L['P1']['taxa'] == 623.65, 'taxa da parcelada inclui tarifa, Club e juros (6
 ok($L['P1']['juros'] == 471.96, 'juros da parcelada = 471,96: ' . $L['P1']['juros']);
 ok($L['P2']['juros'] == 0 && $L['P2']['taxa'] == 8.03, 'sem tarifa na resposta: tudo fica como taxa, sem juros');
 ok($L['P3']['juros'] == 0 && $L['P3']['taxa'] == 8.53 && $L['P3']['coprod'] == 0, 'à vista: Club vai para a taxa, sem juros');
+// Venda em dólar com comissão paga em reais: guarda o câmbio (reais por dólar) para o total em reais.
+$hd = [['product' => ['id' => 2, 'name' => 'Mentoria'], 'producer' => ['ucode' => 'EU'],
+  'purchase' => ['transaction' => 'U1', 'order_date' => 1, 'price' => ['value' => 50.0, 'currency_code' => 'USD'], 'offer' => ['code' => 'y']]]];
+$cd = [['transaction' => 'U1', 'exchange_rate_currency_payout' => 5.4, 'commissions' => [['commission' => ['value' => 216.0, 'currency_code' => 'BRL'], 'user' => ['ucode' => 'EU', 'name' => 'Eu'], 'source' => 'PRODUCER']]]];
+$U = montar_linhas_hotmart($hd, $cd, 'EU')[0];
+ok($U['cambio'] == 5.4 && $U['voce'] == 40.0, 'venda em dólar guarda câmbio 5,4 e você = US$ 40');
+ok($L['P1']['cambio'] == 1.0, 'venda em reais tem câmbio 1');
 echo $falhas ? "\n$falhas FALHA(S)\n" : "\njuros: tudo ok\n";
 exit($falhas ? 1 : 0);
