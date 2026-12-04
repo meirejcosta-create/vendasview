@@ -148,6 +148,11 @@ function migrar(PDO $pdo): void
         $pdo->exec('UPDATE conexoes SET inicial_ok=0, precisa_sync=1');
         gravar_meta($pdo, 'versao', '8');
     }
+    if ($v < 9) {
+        // A busca completa da versão 8 foi atropelada por uma rodada que já estava em andamento: busca tudo de novo.
+        $pdo->exec('UPDATE conexoes SET inicial_ok=0, precisa_sync=1');
+        gravar_meta($pdo, 'versao', '9');
+    }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
         $email = strtolower(trim($u['email'] ?? ''));
