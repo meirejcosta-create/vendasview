@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ajuda · VendasView</title>
+<meta name="description" content="Dúvidas sobre acesso, conexão, números do painel, planos e suporte do VendasView.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fdfaf2;--card:#fffdf7;--ink:#2a2418;--soft:#6a5f4a;--goldtx:#86631a;--gold:#d9a93a;--line:#ece2cc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,-apple-system,Segoe UI,sans-serif}
+a{color:var(--goldtx)}
+.wrap{max-width:760px;margin:0 auto;padding:24px 16px 60px}
+.brand{font-size:22px;font-weight:800;text-decoration:none;color:var(--ink)}.brand span{font-weight:500}
+.hero{display:flex;gap:18px;align-items:center;margin:26px 0 8px}
+.hero img{width:96px;height:auto;flex:none}
+h1{font-size:32px;line-height:1.15;margin:0 0 6px}
+.hero p{margin:0;color:var(--soft)}
+h2{font-size:20px;margin:34px 0 10px;color:var(--goldtx)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;padding:0 18px}
+summary{cursor:pointer;font-weight:700;padding:15px 0;list-style:none;position:relative;padding-right:28px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";position:absolute;right:0;top:12px;font-size:22px;color:var(--goldtx)}
+details[open] summary::after{content:"–"}
+details>div{padding:0 0 14px}
+details p{margin:0 0 10px}
+ol{margin:0 0 10px;padding-left:22px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:4px 0 10px}
+th,td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left}
+th{color:var(--soft);font-weight:600}
+.box{background:#fbf1d8;border:1px solid #f0dcaa;border-radius:16px;padding:20px;margin-top:36px}
+.box h2{margin-top:0;color:var(--ink)}
+.mail{font-size:20px;font-weight:800}
+footer{border-top:1px solid var(--line);margin-top:40px;padding-top:16px;font-size:14px;color:var(--soft)}
+@media (max-width:520px){.hero img{width:72px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<a class="brand" href="/">Vendas<span>View</span></a>
+
+<div class="hero">
+ <img src="/oli-ajuda.svg" alt="Óli, a corujinha do VendasView">
+ <div>
+  <h1>Oi, eu sou a Óli. Como posso te ajudar?</h1>
+  <p>Aqui estão as dúvidas que mais chegam para mim. Procure o seu assunto abaixo. Se não achar, me escreve que eu respondo.</p>
+ </div>
+</div>
+
+<h2>Acesso</h2>
+<details><summary>Como eu entro no VendasView?</summary><div>
+<p>Entre em <a href="/app/">vendasview.com/app</a> e digite o mesmo e-mail que você usou na compra. Eu mando um código de 6 números para esse e-mail. É só colar o código na tela e pronto, você está dentro.</p>
+</div></details>
+<details><summary>Não recebi o código. E agora?</summary><div>
+<p>Primeiro, olhe a caixa de spam e a aba Promoções. Às vezes o meu e-mail se esconde por lá. Confira também se você digitou o mesmo e-mail da compra.</p>
+<p>Se ainda assim não chegou, me escreve em <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a>.</p>
+</div></details>
+
+<h2>Conectar plataformas</h2>
+<details><summary>Como conecto a minha Hotmart?</summary><div>
+<p>Você conecta a sua Hotmart em poucos minutos, e eu faço a leitura e trago tudo para você no painel. O caminho é este:</p>
+<ol>
+<li>Na Hotmart, vá em Ferramentas &gt; Credenciais.</li>
+<li>Se ainda não tiver uma, crie uma credencial do tipo API Hotmart.</li>
+<li>Copie o Client ID, o Client Secret e o Basic.</li>
+<li>Cole os três no VendasView, na tela de conexão.</li>
+</ol>
+<p>Pronto. Daí em diante, eu cuido de trazer as suas vendas.</p>
+</div></details>
+<details><summary>E a Kiwify? E a Eduzz?</summary><div>
+<p>A Kiwify também conecta. É só seguir os passos da tela de conexão. Com as duas conectadas, eu somo tudo numa tela só.</p>
+<p>A Eduzz vem em breve. Ainda não tenho data, mas eu aviso quando chegar.</p>
+</div></details>
+
+<h2>Números do painel</h2>
+<details><summary>De quanto em quanto tempo o painel atualiza?</summary><div>
+<p>De hora em hora, sozinho. Você não precisa apertar nada.</p>
+</div></details>
+<details><summary>Por que o número não bate centavo a centavo com o extrato do dia?</summary><div>
+<p>Isso pode acontecer, e tem explicação. Eu atualizo de hora em hora, então uma venda muito recente pode ainda não ter entrado. Vendas pendentes ou reembolsadas também mudam o total até se acertarem.</p>
+<p>Espere a próxima atualização e confira de novo. Se a diferença continuar, me manda um print que eu olho com você.</p>
+</div></details>
+<details><summary>Onde vejo quanto cada coprodutor e cada afiliado recebeu?</summary><div>
+<p>No painel, venda a venda. Para cada venda, eu mostro quanto ficou com você, quanto foi a taxa da plataforma, quanto recebeu cada coprodutor e quanto recebeu cada afiliado.</p>
+<p>Na plataforma, essas informações ficam espalhadas. Aqui elas aparecem tudo junto.</p>
+</div></details>
+<details><summary>Como mando os números para o meu contador?</summary><div>
+<p>Eu já deixo um resumo com a tabela pronta para o contador. Clique em "Copiar tabela" e cole no Excel ou na sua planilha. Depois é só enviar.</p>
+</div></details>
+
+<h2>Planos, cobrança e cancelamento</h2>
+<details><summary>Quais são os planos?</summary><div>
+<p>A diferença entre eles é quanto histórico de vendas eu mostro para você.</p>
+<table>
+<tr><th>Plano</th><th>Histórico</th><th>Mensal</th><th>Anual</th></tr>
+<tr><td>Essencial</td><td>12 meses</td><td>R$ 47</td><td>R$ 397</td></tr>
+<tr><td>Plus</td><td>3 anos</td><td>R$ 62</td><td>R$ 527</td></tr>
+<tr><td>Premium</td><td>5 anos ou mais</td><td>R$ 77</td><td>R$ 647</td></tr>
+<tr><td>Fundador</td><td>12 meses</td><td></td><td>R$ 297</td></tr>
+</table>
+</div></details>
+<details><summary>Como cancelo ou peço reembolso?</summary><div>
+<p>Tudo isso é feito pela própria Hotmart. Entre na sua conta de comprador na Hotmart, em "Minhas compras", ou fale com o suporte ao comprador de lá.</p>
+<p>Você tem 7 dias de garantia, com reembolso pela Hotmart. Quando o reembolso é feito, o acesso ao painel é retirado automaticamente.</p>
+</div></details>
+
+<h2>Falar com o suporte</h2>
+<details><summary>Como falo com você?</summary><div>
+<p>Me escreve em <a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a>. Eu respondo em até 1 dia útil.</p>
+<p>Para eu te ajudar mais rápido, me conta em qual passo você parou. Se puder, manda um print da tela.</p>
+<p>Um cuidado importante: nunca mande o seu Client Secret nem a sua senha por e-mail. Eu não preciso deles para te ajudar.</p>
+</div></details>
+
+<div class="box">
+<h2>Ainda precisa de ajuda?</h2>
+<p>Estou aqui. Me escreve e me conta o que aconteceu. Eu respondo em até 1 dia útil.</p>
+<p class="mail"><a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a></p>
+</div>
+
+<footer>
+<p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
+<p><a href="/">Voltar para o início</a> · <a href="/privacidade">Política de privacidade</a></p>
+</footer>
+</div>
+</body>
+</html>

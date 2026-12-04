@@ -8,7 +8,7 @@ if (preg_match('#^/api/v1/mailboxes/([^/]+)/send$#', $u['path'], $m)) { // Mail 
     $j = json_decode(file_get_contents('php://input'), true);
     $ok = ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Bearer mt-1' && $m[1] === 'ACteste' && !empty($j['to']);
     if ($ok) {
-        file_put_contents(__DIR__ . '/tmp/emails.jsonl', json_encode(['para' => $j['to'][0], 'assunto' => $j['subject'], 'texto' => $j['text']]) . "\n", FILE_APPEND);
+        file_put_contents((getenv('VV_CAIXA') ?: __DIR__ . '/tmp/emails.jsonl'), json_encode(['para' => $j['to'][0], 'assunto' => $j['subject'], 'texto' => $j['text']]) . "\n", FILE_APPEND);
     }
     http_response_code($ok ? 204 : 401);
     exit;
@@ -90,7 +90,7 @@ if (strpos($u['path'], '/kiwify/v1/') === 0) { // Kiwify de mentira (valores em 
 }
 if ($u['path'] === '/security/oauth/token') {
     $ok = ($q['client_id'] ?? '') === 'cid-certo' && ($q['client_secret'] ?? '') === 'sec-certo'
-        && ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Basic YmFzaWMtY2VydG8=';
+        && ($_SERVER['HTTP_AUTHORIZATION'] ?? '') === 'Basic Y2lkLWNlcnRvOnNlYy1jZXJ0bw==';
     http_response_code($ok ? 200 : 401);
     echo json_encode($ok ? ['access_token' => 'tok-1', 'expires_in' => 3600] : ['error' => 'invalid_client']);
     exit;
@@ -104,7 +104,18 @@ $vendas = [
   ['T2', 40, [1, 'Curso Leve'], 200.0, 'BRL', $EU, [[$EU, 'Eu', 'PRODUCER', 80.0, 'BRL'], [$SOCIA, 'Sócia Ana', 'COPRODUCER', 40.0, 'BRL'], ['UCODE-AF', 'Afiliada Bia', 'AFFILIATE', 60.0, 'BRL']]],
   ['T3', 200, [2, 'Mentoria'], 50.0, 'USD', $EU, [[$EU, 'Eu', 'PRODUCER', 225.0, 'BRL']]],
   ['T4', 10, [9, 'Curso do Outro'], 300.0, 'BRL', $OUTRO, [[$OUTRO, 'Paulo Outro', 'PRODUCER', 150.0, 'BRL'], [$EU, 'Eu', 'COPRODUCER', 120.0, 'BRL']]],
+  // Auditoria P0-2: venda sem o detalhe das comissões e venda com comissão em outra moeda sem câmbio ficam pendentes.
+  ['T5', 2, [1, 'Curso Leve'], 100.0, 'BRL', $EU, null],
+  ['T6', 3, [1, 'Curso Leve'], 50.0, 'BRL', $EU, [[$EU, 'Eu', 'PRODUCER', 9.0, 'USD']], 0.0],
 ];
+// Auditoria P0-1: tmp/429_<n> faz a Hotmart pedir pausa nas próximas n consultas; tmp/vazio devolve tudo vazio.
+foreach (glob(__DIR__ . '/tmp/429_*') as $f) {
+    $n = (int)substr(basename($f), 4);
+    unlink($f);
+    if ($n > 1) { touch(__DIR__ . '/tmp/429_' . ($n - 1)); }
+    http_response_code(429); echo '{"error":"too many requests"}'; exit;
+}
+if (file_exists(__DIR__ . '/tmp/vazio')) { $vendas = []; }
 if (file_exists(__DIR__ . '/tmp/sem_t2')) { $vendas = array_values(array_filter($vendas, fn($v) => $v[0] !== 'T2')); }
 $ini = (int)($q['start_date'] ?? 0); $fim = (int)($q['end_date'] ?? PHP_INT_MAX);
 $sel = array_values(array_filter($vendas, function ($v) use ($agora, $dia, $ini, $fim) { $t = $agora - $v[1] * $dia; return $t >= $ini && $t < $fim; }));
@@ -120,7 +131,8 @@ foreach ($pag as $v) {
             'purchase' => ['transaction' => $v[0], 'order_date' => $t, 'approved_date' => $t + 1000, 'status' => 'APPROVED',
                 'price' => ['value' => $v[3], 'currency_code' => $v[4]], 'offer' => ['code' => 'of' . $v[2][0]]]];
     } else {
-        $items[] = ['transaction' => $v[0], 'product' => ['id' => $v[2][0]], 'exchange_rate_currency_payout' => $v[4] === 'USD' ? 5.0 : 1.0,
+        if ($v[6] === null) { continue; } // a Hotmart ainda não mandou as comissões desta venda
+        $items[] = ['transaction' => $v[0], 'product' => ['id' => $v[2][0]], 'exchange_rate_currency_payout' => $v[7] ?? ($v[4] === 'USD' ? 5.0 : 1.0),
             'commissions' => array_map(fn($c) => ['commission' => ['value' => $c[3], 'currency_code' => $c[4]], 'user' => ['ucode' => $c[0], 'name' => $c[1]], 'source' => $c[2]], $v[6])];
     }
 }
