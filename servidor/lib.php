@@ -137,6 +137,11 @@ function migrar(PDO $pdo): void
         $pdo->exec("UPDATE conexoes SET dono_confirmado=1 WHERE ucode_dono IS NOT NULL AND ucode_dono <> ''");
         gravar_meta($pdo, 'versao', '6');
     }
+    if ($v < 7) {
+        // A dona passa a ver todo o histórico (cerca de 6 anos): as conexões dela buscam tudo de novo uma vez.
+        $pdo->exec("UPDATE conexoes SET inicial_ok=0, precisa_sync=1 WHERE usuario_id IN (SELECT id FROM usuarios WHERE plano='dona')");
+        gravar_meta($pdo, 'versao', '7');
+    }
     // Usuários da lista fechada (etapa 1)
     foreach ((array)(cfg('usuarios_iniciais') ?? []) as $u) {
         $email = strtolower(trim($u['email'] ?? ''));
@@ -1385,7 +1390,7 @@ function dados_do_painel(array $u): array
 
 // meses = quanto histórico o painel mostra (null = tudo); dias = quanto o robô busca na primeira vez.
 const PLANOS = [
-    'dona' => ['nome' => '', 'meses' => null, 'dias' => 400],
+    'dona' => ['nome' => '', 'meses' => null, 'dias' => 2200],
     'fundador' => ['nome' => 'Fundador', 'meses' => 12, 'dias' => 400],
     'essencial' => ['nome' => 'Essencial', 'meses' => 12, 'dias' => 400],
     'plus' => ['nome' => 'Plus', 'meses' => 36, 'dias' => 1130],
