@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- Página de vendas do funil perpétuo (calculadora + vídeo + demo + oferta + todos os planos). No ar em vendasview.com desde 02/12/2026. -->
 <title>Calculadora do líquido real · VendasView</title>
-<meta name="description" content="Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto mais ou menos ficou com você e quanto foi para cada parte da venda.">
+<meta name="description" content="Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto ficou com você e quanto foi para cada parte da venda.">
 <meta property="og:title" content="Calculadora do líquido real · VendasView">
 <meta property="og:description" content="Quanto ficou com você e com cada coprodutor, venda a venda, pronto para o contador.">
 <meta property="og:image" content="img/poster-apresentacao.jpg">
@@ -18,11 +18,11 @@
 <!-- ============================================================
      META PIXEL (código padrão da Meta)
      Pixel VendasView (Yethiva Producoes Ltda, conta 01MEIREJCOSTA): 1395138452528987.
-     O script só carrega depois do "Aceitar" no aviso de cookies (LGPD).
+     O pixel liga ao entrar; o aviso de cookies tem "Recusar", que desliga a medição (decisão da Meire 05/12).
      ============================================================ -->
 <script>
-/* LGPD: o script da Meta só carrega depois que a pessoa clica em "Aceitar" no aviso de cookies.
-   Antes disso os eventos ficam só na fila local (window.fbq.queue) e nada sai do navegador. */
+/* LGPD: o pixel da Meta liga ao entrar e o aviso de cookies informa. Quem toca em "Recusar"
+   (vv_cookie_ok = '0') não carrega mais o pixel e, na visita atual, a medição é revogada. */
 var VV_PIXEL_ID = '1395138452528987';
 !function(f,b,e,v,n,t,s)
 {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -36,7 +36,8 @@ s.parentNode.insertBefore(t,s)}}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', VV_PIXEL_ID);
 fbq('track', 'PageView');
-try { if (localStorage.getItem('vv_cookie_ok') === '1') vvLoadPixel(); } catch (e) {}
+var vvCk = null; try { vvCk = localStorage.getItem('vv_cookie_ok'); } catch (e) {}
+if (vvCk !== '0') vvLoadPixel();
 </script>
 <!-- Fim do Meta Pixel -->
 
@@ -61,6 +62,12 @@ header.top{display:flex;align-items:center;justify-content:space-between;gap:12p
 .word{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.05}
 .word span{font-weight:500}
 .word small{display:block;font-size:12px;font-weight:600;color:var(--goldtx);letter-spacing:0}
+/* logo maior (03/12) */
+header .brand svg{width:46px;height:46px}
+header .word{font-size:25px}
+header .word small{font-size:14px;margin-top:2px}
+@media(max-width:400px){header .word small{font-size:12.5px}}
+@media(min-width:960px){header .brand svg{width:56px;height:56px}header .word{font-size:31px}header .word small{font-size:16px}}
 
 /* botões */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#d9b354,#a8802a);color:#fff;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:16px 26px;font-size:17px;line-height:1.2;cursor:pointer;box-shadow:0 6px 18px rgba(168,128,42,.3);font-family:inherit;text-align:center;min-height:52px}
@@ -239,6 +246,33 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
   .final{grid-template-columns:200px 1fr}
   .final .oli{width:200px}
 }
+/* destaque do vídeo da Óli (03/12): cartão dourado claro, moldura e play que chamam a atenção (sem escurecer) */
+.vcard{position:relative;background:linear-gradient(140deg,#fff7e0 0%,var(--sun2) 55%,var(--sun) 100%);border:2px solid #e3c77c;box-shadow:0 0 0 6px rgba(243,223,162,.45),0 14px 34px rgba(168,128,42,.22)}
+.vcard .vbox{border:3px solid #fff;box-shadow:0 0 0 2px var(--gold),0 10px 26px rgba(168,128,42,.32)}
+.vplay span{width:52px;height:52px;background:#fff;border:3px solid var(--gold);box-shadow:0 0 0 0 rgba(217,179,84,.6),0 6px 18px rgba(134,99,26,.35);animation:vpulse 2.4s ease-out infinite}
+.vplay svg{width:20px;height:20px}
+.vplay:hover span,.vplay:focus-visible span{transform:scale(1.08)}
+.vplay span{transition:transform .2s}
+.vtext b{font-size:17px;line-height:1.3;margin-bottom:4px}
+.vtext b::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:linear-gradient(90deg,#d9b354,var(--gold));margin-top:8px}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(217,179,84,.65),0 6px 18px rgba(134,99,26,.35)}70%{box-shadow:0 0 0 16px rgba(217,179,84,0),0 6px 18px rgba(134,99,26,.35)}100%{box-shadow:0 0 0 0 rgba(217,179,84,0),0 6px 18px rgba(134,99,26,.35)}}
+@media(max-width:959px){
+  .vcard{grid-template-columns:116px 1fr;padding:12px}
+}
+@media(min-width:960px){
+  .vcard{grid-template-columns:200px 1fr;padding:16px 22px 16px 16px;gap:22px}
+  .vcard .vbox{max-width:none;margin:0}
+  .vplay span{width:68px;height:68px;border-width:4px}
+  .vplay svg{width:26px;height:26px;margin-left:4px}
+  .vcard .vtext{display:block;margin:0;font-size:16px}
+  .vtext b{font-size:21px;margin-bottom:6px}
+  .vcard.open .vbox{max-width:360px;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .vplay span{animation:none}
+  .vplay:hover span,.vplay:focus-visible span{transform:none}
+}
+
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   *{transition:none!important;animation:none!important}
@@ -266,7 +300,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="/" aria-label="VendasView, página inicial"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>o extrato dos sócios.</small></div></a>
+  <a class="brand" href="/" aria-label="VendasView, página inicial"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>Seu lucro de verdade, numa tela só.</small></div></a>
   <a class="btn small" href="#oferta">Quero ser Fundador</a>
 </header>
 </div>
@@ -279,7 +313,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    <div class="hero-head">
     <div>
      <h1>Calculadora do líquido real</h1>
-     <p class="sub">Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto mais ou menos ficou com você e quanto foi para cada parte da venda.</p>
+     <p class="sub">Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto ficou com você e quanto foi para cada parte da venda.</p>
     </div>
     <div class="oli oli-orig" role="img" aria-label="A Óli, corujinha contadora, com a prancheta debaixo da asa"><img src="oli.svg" alt="" width="1360" height="700" fetchpriority="high"></div>
    </div>
@@ -292,7 +326,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
      </video>
      <button class="vplay" type="button" id="vPlay" aria-label="Assistir ao vídeo de apresentação"><span><svg aria-hidden="true"><use href="#play"/></svg></span></button>
     </div>
-    <p class="vtext"><b>Olá! Eu sou a Óli, sua contadora no escuro.</b>Aperte o play e veja, em pouco mais de 1 minuto, o que fica com você e com cada sócio. Vídeo com legenda.</p>
+    <p class="vtext"><b>Olá! Eu sou a Óli, sua contadora no escuro.</b>Aperte o play e veja, em pouco mais de 1 minuto, quanto fica com você e quanto recebeu cada coprodutor. Vídeo com legenda.</p>
    </div>
   </div>
 
@@ -361,14 +395,14 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 
     <button class="btn wide green" type="submit" id="calcBtn">Calcular meu líquido</button>
     <p class="micro">Grátis. Sem cadastro e sem conectar conta. O resultado aparece aqui mesmo.</p>
-    <p class="lgpd"><svg aria-hidden="true"><use href="#lock"/></svg><span>A conta é feita aqui no seu navegador. Os valores que você digita não são enviados nem guardados. Para medir nossos anúncios, registramos só que um cálculo foi feito, se há coprodutor ou afiliado e uma faixa de faturamento, sem nenhum valor.</span></p>
+    <p class="lgpd"><svg aria-hidden="true"><use href="#lock"/></svg><span>Os valores que você digita servem só para esta conta e não ficam guardados. Para medir nossos anúncios, registramos só que um cálculo foi feito, se há coprodutor ou afiliado e uma faixa de faturamento.</span></p>
    </form>
 
    <!-- 4.2 Resultado (na tela, sem pedir e-mail) -->
    <div class="result" id="result" hidden aria-live="polite">
     <div class="res-top">
      <div class="oli oli-anot" role="img" aria-label="A Óli anotando na prancheta"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
-     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu<span id="rDuas" hidden> nas duas plataformas</span>, cerca de <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
+     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu<span id="rDuas" hidden> nas duas plataformas</span>, <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
     </div>
     <div class="clip">
      <p>A Óli anotou:</p>
@@ -379,18 +413,18 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
      </ul>
      <div class="bar" aria-hidden="true"><div id="bTaxa" style="background:var(--hot)"></div><div id="bAfil" style="background:var(--af)"></div><div id="bCopro" style="background:var(--co)"></div><div id="bYou" style="background:var(--you)"></div></div>
     </div>
-    <p class="note">Esse número é uma estimativa com médias. Na vida real, cada venda tem um afiliado, uma comissão e uma moeda diferente. Por isso a conta fecha mais ou menos, nunca exata.</p>
+    <p class="note">Essa conta usa as médias que você informou. Na vida real, cada venda tem um afiliado, uma comissão e uma moeda diferente. O VendasView faz essa conta venda por venda, com os dados da Hotmart e da Kiwify, e mostra o valor exato de cada uma.</p>
     <div class="comp" id="rComp" hidden>
      <p class="comp-h">Plataforma por plataforma</p>
      <dl>
-      <div><dt>Na Hotmart ficou com você</dt><dd>cerca de <b id="rLiqH"></b></dd></div>
-      <div><dt>Na Kiwify ficou com você</dt><dd>cerca de <b id="rLiqK"></b></dd></div>
-      <div class="tot"><dt>Total das duas</dt><dd>cerca de <b id="rLiqT"></b></dd></div>
+      <div><dt>Na Hotmart ficou com você</dt><dd><b id="rLiqH"></b></dd></div>
+      <div><dt>Na Kiwify ficou com você</dt><dd><b id="rLiqK"></b></dd></div>
+      <div class="tot"><dt>Total das duas</dt><dd><b id="rLiqT"></b></dd></div>
      </dl>
      <p class="micro" style="margin:8px 0 0">Mesma parte de afiliados e coprodutores nas duas, para a conta caber em 1 minuto.</p>
-     <p style="margin:10px 0 0">No painel, Hotmart e Kiwify já chegam somadas, venda a venda, com a taxa, o sócio e o afiliado de cada uma. E dá para ver uma de cada vez.</p>
+     <p style="margin:10px 0 0">No painel, Hotmart e Kiwify já chegam somadas, venda a venda, com a taxa e quanto recebeu cada coprodutor e cada afiliado. E dá para ver uma de cada vez.</p>
     </div>
-    <p class="res-cta"><b>O VendasView faz essa conta venda por venda, sozinho, e monta o extrato dos sócios:</b> quanto é seu e quanto é de cada coprodutor, pronto para copiar e mandar ao contador. Veja no painel aqui embaixo, com dados de exemplo. <a href="#demo" aria-label="Ir para o painel de exemplo">↓</a></p>
+    <p class="res-cta"><b>O VendasView faz essa conta venda por venda, sozinho, e monta o extrato dos coprodutores:</b> quanto ficou com você e quanto recebeu cada coprodutor, tudo junto. Pronto para copiar e mandar ao contador. Veja no painel aqui embaixo, com dados de exemplo. <a href="#demo" aria-label="Ir para o painel de exemplo">↓</a></p>
    </div>
   </div>
  </div>
@@ -413,7 +447,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 <!-- 4.4 Oferta -->
 <section id="oferta">
  <div class="wrap narrow">
-  <h2>O extrato dos sócios das suas vendas, a partir de hoje</h2>
+  <h2>O extrato dos coprodutores, venda a venda, a partir de hoje</h2>
   <p class="lead">Quanto ficou com você e com cada coprodutor, venda a venda, pronto para o contador.</p>
 
   <div class="plans">
@@ -463,7 +497,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 <section class="alt" id="planos">
  <div class="wrap">
   <h2>Quanto do seu passado você quer enxergar?</h2>
-  <p>O mesmo extrato dos sócios em todos os planos. Muda só quantos anos de vendas a Óli anota para você.</p>
+  <p>O mesmo extrato dos coprodutores em todos os planos. Muda só quantos anos de vendas a Óli anota para você.</p>
   <div class="planos-sw" role="group" aria-label="Forma de pagamento">
    <button type="button" id="swM" aria-pressed="true">Mensal</button>
    <button type="button" id="swA" aria-pressed="false">Anual: menos que 9 mensalidades</button>
@@ -472,7 +506,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
    <article class="plan" aria-labelledby="hPEssencial">
     <h3 id="hPEssencial">Essencial</h3>
     <p class="price"><b data-m="R$ 47" data-a="R$ 397">R$ 47</b><span data-m="/mês" data-a="/ano">/mês</span></p>
-    <p class="who">Para fechar o mês e o ano com o sócio e o contador.</p>
+    <p class="who">Para fechar o mês e o ano com os coprodutores e o contador.</p>
     <ul><li>12 meses de histórico</li><li>Extrato por coprodutor e afiliado, venda a venda</li><li>Atualiza sozinho, de hora em hora</li></ul>
     <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=iudzhmhh" data-pa="https://pay.hotmart.com/I108766603O?off=pp4rp5ey" data-nome="essencial" href="https://pay.hotmart.com/I108766603O?off=iudzhmhh">Quero o Essencial</a>
    </article>
@@ -487,7 +521,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
     <h3 id="hPPremium">Premium</h3>
     <p class="price"><b data-m="R$ 77" data-a="R$ 647">R$ 77</b><span data-m="/mês" data-a="/ano">/mês</span></p>
     <p class="who">Para quem vende há anos e quer o histórico mais longo na mesma tela.</p>
-    <ul><li>5 anos ou mais de histórico, até onde a plataforma guardar (o painel busca até cerca de 6 anos)</li><li>Tudo do Plus</li><li>Seus sócios e afiliados de todos esses anos, no mesmo extrato</li></ul>
+    <ul><li>5 anos ou mais de histórico, até onde a plataforma guardar (o painel busca até cerca de 6 anos)</li><li>Tudo do Plus</li><li>Seus coprodutores e afiliados de todos esses anos, no mesmo extrato</li></ul>
     <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=zoisskpv" data-pa="https://pay.hotmart.com/I108766603O?off=m2wodv7p" data-nome="premium" href="https://pay.hotmart.com/I108766603O?off=zoisskpv">Quero o Premium</a>
    </article>
   </div>
@@ -500,7 +534,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
  <div class="wrap narrow">
   <div class="card">
    <h2 style="font-size:clamp(24px,5.6vw,32px)">Quer refazer a conta depois?</h2>
-   <p style="margin:0 0 16px">Deixe seu e-mail e a Óli manda o link desta calculadora, para você refazer a conta quando fechar o mês, e mais 5 e-mails curtos sobre líquido, sócios e contador. Seus números não vão junto: eles não saem do seu navegador.</p>
+   <p style="margin:0 0 16px">Deixe seu e-mail e a Óli manda o link desta calculadora. Assim você refaz a conta quando fechar o mês. Depois chegam 5 e-mails curtos sobre líquido, coprodutores e contador.</p>
    <!-- Posta em /lista.php. Usar a versão de pagina/servidor/lista.php: com origem=calculadora ela aceita só o e-mail,
         grava em calculadora.csv e manda o e-mail 0 na hora. nome/plataforma escondidos ficam por compatibilidade com o lista.php antigo. -->
    <form id="mailForm" novalidate>
@@ -514,7 +548,7 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
     <div class="hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
     <p class="err" id="mailErr" role="alert"></p>
     <button class="btn wide" type="submit" id="mailBtn">Quero receber</button>
-    <p class="micro" style="margin:0">Sem spam. Você sai da lista com um clique. <a href="/privacidade.html">Política de privacidade</a></p>
+    <p class="micro" style="margin:0">Sem spam. Você sai da lista com um clique. <a href="/privacidade">Política de privacidade</a></p>
    </form>
    <p id="mailOk" role="status" hidden style="margin:0;font-weight:700;color:var(--you)">Pronto! A Óli vai te escrever em breve. Se não achar o e-mail, olhe no spam ou em Promoções.</p>
   </div>
@@ -523,13 +557,13 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 
 <!-- 5. VSL longo (copy-base seção 5) ainda não produzido: seção retirada. O vídeo de apresentação do topo cumpre esse papel. -->
 
-<!-- Segurança -->
+<!-- Conexão -->
 <section class="alt" id="seguranca">
  <div class="wrap narrow">
-  <ul class="chips" aria-label="Como a conexão funciona"><li>Só leitura</li><li>API oficial</li><li>Atualiza sozinho, de hora em hora</li></ul>
+  <ul class="chips" aria-label="Como a conexão funciona"><li>Hotmart e Kiwify numa tela só</li><li>Tabela pronta para o contador</li><li>Atualiza sozinho, de hora em hora</li></ul>
   <div class="quote">
    <div class="oli oli-orig" role="img" aria-label="A Óli"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
-   <blockquote>“Você conecta sua conta uma vez. A conexão é só de leitura, pela API oficial: eu vejo suas vendas, mas não mexo em produto, preço nem pagamento. E o painel se atualiza sozinho, de hora em hora. Hoje funciona com a Hotmart e a Kiwify, somando as duas, e a Eduzz está chegando.”<br><b style="display:block;margin-top:8px;font-size:14px;color:var(--goldtx)">Óli, do VendasView</b></blockquote>
+   <blockquote>“Você conecta a sua Hotmart em poucos minutos, e eu faço a leitura e trago tudo para você no painel. Ele se atualiza sozinho, de hora em hora. Hoje funciona com a Hotmart e a Kiwify, somando as duas, e a Eduzz está chegando.”<br><b style="display:block;margin-top:8px;font-size:14px;color:var(--goldtx)">Óli, do VendasView</b></blockquote>
   </div>
  </div>
 </section>
@@ -538,9 +572,8 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 <section id="faq">
  <div class="wrap narrow">
   <h2>Perguntas frequentes</h2>
-  <details><summary>É seguro conectar minha conta?</summary>
-   <p>Faz todo sentido ter esse cuidado. Então vai o que acontece de verdade:</p>
-   <ul><li>A conexão é só de leitura, pela API oficial da Hotmart e da Kiwify.</li><li>Eu vejo suas vendas. Não altero produto, oferta, preço nem pagamento.</li><li>Você pode apagar a conexão quando quiser.</li></ul>
+  <details><summary>Como funciona a conexão com a minha conta?</summary>
+   <p>Você conecta a sua Hotmart em poucos minutos, e eu faço a leitura e trago tudo para você no painel. Com a Kiwify é do mesmo jeito: é só seguir os passos da tela de conexão. Depois disso, o painel se atualiza sozinho, de hora em hora.</p>
   </details>
   <details><summary>Funciona com quais plataformas?</summary>
    <p>Com a Hotmart e a Kiwify, juntas ou separadas. A Eduzz está chegando, ainda sem data.</p>
@@ -573,9 +606,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 
 <footer>
  <div class="wrap">
-  <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>o extrato dos sócios.</small></div></a>
+  <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>Seu lucro de verdade, numa tela só.</small></div></a>
   <p style="margin:12px 0 0">Hotmart e Kiwify, Eduzz chegando.</p>
-  <nav><a href="/privacidade.html">Política de privacidade</a><a href="/demo/">Painel de exemplo</a></nav>
+  <nav><a href="/privacidade">Política de privacidade</a><a href="/demo/">Painel de exemplo</a><a href="/ajuda">Ajuda</a><a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a></nav>
   <p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
   <p>© 2026 VendasView</p>
  </div>
@@ -587,9 +620,9 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 </div>
 
 <div class="cookie" id="cookie" role="region" aria-label="Aviso de cookies" hidden>
- <p>Usamos cookies para o site funcionar e para medir nossos anúncios. Os valores da calculadora não são enviados. <a href="/privacidade.html">Política de privacidade</a></p>
- <button class="btn small ghost" type="button" id="cookieNo">Só os essenciais</button>
- <button class="btn small" type="button" id="cookieOk">Aceitar</button>
+ <p>Usamos cookies para o site funcionar e para medir nossos anúncios (pixel da Meta). Os valores da calculadora não são enviados. Se preferir, toque em Recusar. <a href="/privacidade">Política de privacidade</a></p>
+ <button class="btn small ghost" type="button" id="cookieNo">Recusar</button>
+ <button class="btn small" type="button" id="cookieOk">Ok</button>
 </div>
 
 <script>
@@ -892,7 +925,7 @@ var VV_CONFIG = {
   }
   var ck = null; try { ck = w.localStorage.getItem('vv_cookie_ok'); } catch (e) {}
   if (!ck) cookie.hidden = false;
-  function cookieChoice(v){ cookie.hidden = true; try { w.localStorage.setItem('vv_cookie_ok', v); } catch (e) {} if (v === '1' && w.vvLoadPixel) w.vvLoadPixel(); updateSticky(); }
+  function cookieChoice(v){ cookie.hidden = true; try { w.localStorage.setItem('vv_cookie_ok', v); } catch (e) {} if (v === '0') { try { w.fbq && w.fbq('consent', 'revoke'); } catch (e) {} } else if (w.vvLoadPixel) w.vvLoadPixel(); updateSticky(); }
   $('cookieOk').addEventListener('click', function(){ cookieChoice('1'); });
   $('cookieNo').addEventListener('click', function(){ cookieChoice('0'); });
 })();
