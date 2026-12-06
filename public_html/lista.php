@@ -29,11 +29,14 @@ flock($fp, LOCK_UN); fclose($fp);
 if ($origem === 'calculadora') {
   // E-mail 0 (texto do copy-base, seção 6, Offer & Lead Gen Strategist). Remetente precisa existir na Hostinger.
   $de = 'contato@vendasview.com';
-  $assunto = '=?UTF-8?B?' . base64_encode('Sua calculadora do líquido, para refazer a conta') . '?=';
-  $corpo = "Oi! Aqui está o link da calculadora, para você refazer a conta quando fechar o mês: https://vendasview.com/#calc\n"
-         . "Seus números ficaram só no seu navegador; eu não recebi nenhum deles.\n\n"
-         . "Lembrando: a calculadora usa médias. O número exato, venda por venda, e o extrato de cada coprodutor estão no painel.\n\n"
-         . "Ver o painel com dados de exemplo: https://vendasview.com/demo/\n\n"
+  $assunto = '=?UTF-8?B?' . base64_encode('De R$ 100, ficaram R$ 30. E nas suas vendas?') . '?=';
+  // E-mail 0 reescrito em 06/12 (Content Creator + Offer & Lead Gen): calculadora saiu da página.
+  $corpo = "Oi! Aqui é a Óli. Que bom ter você por aqui.\n"
+         . "Lembra do exemplo? Numa venda de R$ 100, ficaram R$ 30 com o produtor, depois da taxa, do afiliado e do coprodutor.\n"
+         . "O VendasView faz essa conta em cada venda sua e mostra quanto recebeu cada coprodutor, numa tela só.\n"
+         . "Veja o painel com dados de exemplo: https://vendasview.com/demo/\n"
+         . "Quando quiser ver as suas vendas assim: https://vendasview.com/#planos\n"
+         . "Nos próximos dias chegam 5 e-mails curtos sobre líquido, coprodutores e contador.\n\n"
          . "Óli no líquido.\nÓli, do VendasView\n\n"
          . "--\nNão quer mais receber? Responda este e-mail com SAIR.";
   $cab = "From: =?UTF-8?B?" . base64_encode('Óli, do VendasView') . "?= <$de>\r\nReply-To: $de\r\n"
