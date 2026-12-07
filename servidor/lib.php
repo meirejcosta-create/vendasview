@@ -1481,8 +1481,12 @@ function plano_da_compra(array $d): string
  * Recebe o aviso da Hotmart (webhook 2.0) de uma compra do próprio VendasView.
  * Compra aprovada: cria ou reativa o cliente e manda o e-mail de acesso.
  * Reembolso, chargeback: tira o acesso na hora. Assinatura cancelada: vale até o fim do período pago.
+ * Pagamento atrasado (PURCHASE_DELAYED): o acesso segue por mais TOLERANCIA_ATRASO; vencida a assinatura
+ * (PURCHASE_EXPIRED), sai na hora. Uma nova aprovação devolve o acesso. Vale também para o fim do teste grátis.
  * Devolve o que foi feito (para o log e os testes).
  */
+const TOLERANCIA_ATRASO = 3 * 86400; // dias de acesso depois de um pagamento recusado (inclui o 1º após o teste grátis)
+
 function receber_compra_hotmart(array $j, string $hottok, string $chave = ''): string
 {
     $esperado = (string)cfg('hotmart_hottok');
@@ -1525,7 +1529,9 @@ function receber_compra_hotmart(array $j, string $hottok, string $chave = ''): s
     $aprovada = in_array($evento, ['PURCHASE_APPROVED', 'PURCHASE_COMPLETE'], true);
     $retirada = in_array($evento, ['PURCHASE_REFUNDED', 'PURCHASE_CHARGEBACK', 'PURCHASE_PROTEST'], true);
     $cancelada = $evento === 'SUBSCRIPTION_CANCELLATION' || ($evento === 'PURCHASE_CANCELED' && !empty($d['subscription']));
-    if (!$aprovada && !$retirada && !$cancelada) {
+    $atrasada = $evento === 'PURCHASE_DELAYED';
+    $vencida = $evento === 'PURCHASE_EXPIRED';
+    if (!$aprovada && !$retirada && !$cancelada && !$atrasada && !$vencida) {
         return 'ignorado ' . $evento;
     }
     if (!$u) {
@@ -1557,6 +1563,15 @@ function receber_compra_hotmart(array $j, string $hottok, string $chave = ''): s
         }
         if ($retirada) {
             gravar_assinatura($uid, $codigo, (string)$atual['plano'], 'retirada', time(), $transacao);
+        } elseif ($atrasada || $vencida) {
+            if ($atual['situacao'] === 'retirada') {
+                return 'já sem acesso';
+            }
+            $ate = $vencida ? time() : time() + TOLERANCIA_ATRASO;
+            if ($atual['situacao'] !== 'ativo' && (int)$atual['acesso_ate'] < $ate) {
+                $ate = (int)$atual['acesso_ate']; // já cancelada antes: não estica o prazo
+            }
+            gravar_assinatura($uid, $codigo, (string)$atual['plano'], 'atrasada', $ate, $transacao);
         } else {
             $prox = (float)($d['date_next_charge'] ?? $d['subscription']['date_next_charge'] ?? 0) / 1000;
             $ate = $prox > time() ? (int)$prox : time();
@@ -1578,6 +1593,9 @@ function receber_compra_hotmart(array $j, string $hottok, string $chave = ''): s
     }
     if ($retirada) {
         return 'acesso retirado';
+    }
+    if ($atrasada || $vencida) {
+        return $r['ativo'] ? 'atrasada, acesso até ' . date('d/m/Y', (int)$r['acesso_ate']) : 'vencida, acesso retirado';
     }
     return 'cancelado até ' . date('d/m/Y', (int)$r['acesso_ate']);
 }
@@ -1624,7 +1642,7 @@ function recalcular_acesso(int $uid, ?int $agora = null): array
     $ultimoPlano = 'essencial';
     foreach ($s->fetchAll() as $a) {
         $ultimoPlano = (string)$a['plano'];
-        $vale = $a['situacao'] === 'ativo' || ((int)$a['acesso_ate'] > $agora && $a['situacao'] === 'cancelada');
+        $vale = $a['situacao'] === 'ativo' || ((int)$a['acesso_ate'] > $agora && in_array($a['situacao'], ['cancelada', 'atrasada'], true));
         if (!$vale) {
             continue;
         }
@@ -1651,7 +1669,7 @@ function recalcular_acesso(int $uid, ?int $agora = null): array
 function recalcular_vencidas(?int $agora = null): int
 {
     $agora = $agora ?? time();
-    $s = db()->prepare("SELECT DISTINCT usuario_id FROM assinaturas WHERE situacao='cancelada' AND acesso_ate <= ? AND acesso_ate > ?");
+    $s = db()->prepare("SELECT DISTINCT usuario_id FROM assinaturas WHERE situacao IN ('cancelada','atrasada') AND acesso_ate <= ? AND acesso_ate > ?");
     $s->execute([$agora, $agora - 2 * 86400]);
     $n = 0;
     foreach ($s->fetchAll(PDO::FETCH_COLUMN) as $uid) {

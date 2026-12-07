@@ -128,6 +128,27 @@ ok(recalcular_vencidas(time() + 6 * 86400) === 1 && u('caio@exemplo.com')['plano
 ok(aviso('PURCHASE_APPROVED', 'dani@exemplo.com') === 'novo essencial', 'Dani comprou antes (sem código de assinante)');
 ok(aviso('PURCHASE_REFUNDED', 'dani@exemplo.com', $sub('SUB-DANI', 'Essencial mensal')) === 'acesso retirado', 'reembolso com o código de verdade tira o acesso da compra antiga');
 
+// teste grátis / pagamento recusado: atraso dá 3 dias de tolerância, vencida corta, nova aprovação devolve
+ok(aviso('PURCHASE_APPROVED', 'eva@exemplo.com', $sub('SUB-EVA', 'Essencial mensal')) === 'novo essencial', 'Eva entra no teste grátis');
+ok(strpos(aviso('PURCHASE_DELAYED', 'eva@exemplo.com', $sub('SUB-EVA', 'Essencial mensal')), 'atrasada, acesso até') === 0 && acesso_ativo(u('eva@exemplo.com')), 'cobrança recusada: acesso segue na tolerância');
+$ateEva = (int)u('eva@exemplo.com')['acesso_ate'];
+ok($ateEva > time() + 2 * 86400 && $ateEva <= time() + 3 * 86400, 'tolerância de 3 dias');
+aviso('PURCHASE_DELAYED', 'eva@exemplo.com', $sub('SUB-EVA', 'Essencial mensal'));
+ok((int)u('eva@exemplo.com')['acesso_ate'] <= $ateEva, 'nova recusa não estica a tolerância');
+ok(recalcular_vencidas(time() + 4 * 86400) >= 1, 'cron passa pela atrasada vencida');
+ok(u('eva@exemplo.com')['situacao'] === 'cancelado', 'sem pagar, o acesso acaba no fim da tolerância');
+ok(aviso('PURCHASE_APPROVED', 'eva@exemplo.com', $sub('SUB-EVA', 'Essencial mensal')) === 'renovado essencial' && u('eva@exemplo.com')['acesso_ate'] === null, 'pagou depois: acesso volta sem prazo');
+ok(aviso('PURCHASE_EXPIRED', 'eva@exemplo.com', $sub('SUB-EVA', 'Essencial mensal')) === 'vencida, acesso retirado' && !acesso_ativo(u('eva@exemplo.com')), 'assinatura vencida tira o acesso na hora');
+ok(aviso('PURCHASE_APPROVED', 'eva@exemplo.com', $sub('SUB-EVA', 'Essencial mensal')) === 'reativado essencial' && acesso_ativo(u('eva@exemplo.com')), 'nova aprovação devolve o acesso');
+ok(aviso('PURCHASE_DELAYED', 'ninguem@exemplo.com', $sub('SUB-X', 'Essencial mensal')) === 'sem cliente', 'atraso de quem não é cliente não cria nada');
+// cancelou no teste: vale até o fim do teste; recusa depois não estica
+aviso('PURCHASE_APPROVED', 'fred@exemplo.com', $sub('SUB-FRED', 'Essencial mensal'));
+receber_compra_hotmart(['id' => 'canc-fred', 'event' => 'SUBSCRIPTION_CANCELLATION', 'data' => ['product' => ['id' => 9132944],
+    'subscriber' => ['code' => 'SUB-FRED', 'email' => 'fred@exemplo.com'], 'date_next_charge' => (time() + 86400) * 1000]], 'segredo-1');
+$ateFred = (int)u('fred@exemplo.com')['acesso_ate'];
+aviso('PURCHASE_DELAYED', 'fred@exemplo.com', $sub('SUB-FRED', 'Essencial mensal'));
+ok((int)u('fred@exemplo.com')['acesso_ate'] === $ateFred, 'cancelou no teste: acesso vai só até o fim do teste');
+
 // troca da chave de criptografia (credencial que não abre = nada muda)
 $ruim = false; try { trocar_chave(); } catch (RuntimeException $e) { $ruim = true; }
 ok($ruim && db()->query("SELECT COUNT(*) FROM conexoes WHERE segredo='x'")->fetchColumn() == 1, 'troca de chave recusada se alguma credencial não abre');
