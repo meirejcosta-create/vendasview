@@ -26,6 +26,10 @@ Tudo roda na hospedagem Hostinger (PHP + MySQL), sem servidor extra.
 - **Regra do dinheiro (Kiwify)**: bruto = `payment.charge_amount`; Kiwify (taxas) = bruto menos `payment.net_amount` (taxa + imposto); coprodutores = `revenue_partners` de outras contas; afiliados = `affiliate_commission.amount`; você = sua parte em `revenue_partners` se aparecer, senão líquido menos coprodutores e afiliado. Só entram vendas `paid`/`approved`/`authorized`; reembolso e chargeback saem do painel. Venda com `sale_type` diferente de `producer` é produto de outra conta (aparece em "você é coprodutora").
 - **Eduzz**: a pessoa clica em "Conectar Eduzz" e autoriza no login da Eduzz (OAuth, `app/eduzz.php`). Precisa de `eduzz_client_id` e `eduzz_client_secret` no `config.php` (app cadastrado no Console da Eduzz com o endereço de volta `https://vendasview.com/app/eduzz.php` e a permissão `myeduzz_sales_read`); sem eles a aba mostra "em breve". Vendas em `GET /myeduzz/v1/sales` por data de pagamento. Regra: bruto = `grossGain`; você = `netGain`; coprodutores = `partnersGain` (total); afiliados = `affiliatesGain`; Eduzz = o resto. Os nomes dos coprodutores chegam pelo webhook `myeduzz.commission_processed` (o mesmo endereço de aviso da conexão) e valem dali para a frente.
 - **Painel**: soma todas as plataformas ligadas e tem o filtro Todas / Hotmart / Kiwify.
+- **Clientes (venda do VendasView na Hotmart, produto 9132944)**: a Hotmart avisa cada compra em `app/compra.php?k=<chave>` (o endereço completo aparece no rodapé do painel da dona; a chave é criada sozinha e fica no banco). Compra aprovada cria o cliente e manda o e-mail de acesso; reembolso, chargeback e reclamação tiram o acesso na hora; assinatura cancelada vale até a próxima cobrança. Login só para quem tem acesso ativo.
+- **Planos**: Fundador e Essencial veem 12 meses; Plus, 3 anos; Premium, tudo (o robô busca ~6 anos na primeira vez). Subir de plano faz o robô buscar de novo. O plano vem do nome do plano na Hotmart (ou de `planos_por_oferta` no config). A conta da dona (lista `usuarios_iniciais`) não tem limite.
+- **Vagas de Fundador**: `app/vagas.php` devolve `{total, vendidas, restantes}` para o contador da página de vendas. Aos 90 e aos 100, a dona recebe e-mail para desativar a oferta (a Hotmart não trava sozinha).
+- **Celular**: o app é instalável (`manifest.webmanifest`, `sw.js`, ícones com o logo). No Android, "Instalar app"; no iPhone, Compartilhar > Adicionar à Tela de Início.
 
 ## Publicar
 
@@ -42,3 +46,13 @@ NODE_PATH=$(npm root -g) ./teste/rodar.sh
 ```
 
 O servidor da Hostinger roda PHP 7.4: o código precisa funcionar nele. Para testar aqui: PHP 7.4+ (pdo_sqlite, curl, openssl), Node e Playwright com Chromium.
+
+## Sequência de e-mails da calculadora
+
+Quem deixa o e-mail na calculadora do site (`lista.php` grava em `lista-espera/calculadora.csv`) recebe o e-mail 0 na hora e, depois, os e-mails 1 a 5 nos dias 1, 3, 5, 7 e 10. Os textos estão no copy-base, seção 6.
+
+- **Quem envia:** o mesmo cron de 10 minutos (`sincronizar.php` chama `sequencia_rodar()`). O remetente é "Óli, do VendasView" <contato@vendasview.com>, configurável em `email_sequencia`.
+- **Um e-mail por vez:** nunca saem dois para a mesma pessoa no mesmo dia. Cada e-mail é marcado como enviado antes de sair, então ninguém recebe o mesmo duas vezes.
+- **Quem sai da sequência:** quem é cliente ou aparece numa compra da Hotmart sai sozinho. Quem chegou há mais de 12 dias não entra.
+- **Descadastro:** todo e-mail tem o link `app/sair.php`, assinado com uma chave guardada no banco, que tira a pessoa na hora. O link também funciona pelo botão "cancelar inscrição" do Gmail.
+- **Teste:** `php teste/sequencia.php`.

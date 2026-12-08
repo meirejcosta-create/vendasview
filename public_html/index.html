@@ -2,92 +2,281 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>VendasView · Veja quanto cada venda deixa no seu bolso</title>
-<meta name="description" content="Conecte as plataformas onde você vende seus cursos e infoprodutos e veja, numa tela só, quanto vendeu e quanto é seu de verdade depois de taxas, coprodutores e afiliados.">
-<meta property="og:title" content="VendasView · Veja quanto cada venda deixa no seu bolso">
-<meta property="og:description" content="Faturamento é o que a plataforma mostra. O VendasView mostra quanto é seu de verdade.">
-<meta property="og:url" content="https://vendasview.com/">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- Página de vendas do funil perpétuo (calculadora + vídeo + demo + oferta + todos os planos). No ar em vendasview.com desde 02/12/2026. -->
+<title>Calculadora do líquido real · VendasView</title>
+<meta name="description" content="Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto ficou com você e quanto foi para cada parte da venda.">
+<meta property="og:title" content="Calculadora do líquido real · VendasView">
+<meta property="og:description" content="Quanto ficou com você e com cada coprodutor, venda a venda, pronto para o contador.">
+<meta property="og:image" content="img/poster-apresentacao.jpg">
+<meta name="theme-color" content="#fdfaf2">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<!-- ============================================================
+     META PIXEL (código padrão da Meta)
+     Pixel VendasView (Yethiva Producoes Ltda, conta 01MEIREJCOSTA): 1395138452528987.
+     O script só carrega depois do "Aceitar" no aviso de cookies (LGPD).
+     ============================================================ -->
+<script>
+/* LGPD: o script da Meta só carrega depois que a pessoa clica em "Aceitar" no aviso de cookies.
+   Antes disso os eventos ficam só na fila local (window.fbq.queue) e nada sai do navegador. */
+var VV_PIXEL_ID = '1395138452528987';
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];
+f.vvLoadPixel=function(){if(f.vvPixelOn)return;f.vvPixelOn=1;
+t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', VV_PIXEL_ID);
+fbq('track', 'PageView');
+try { if (localStorage.getItem('vv_cookie_ok') === '1') vvLoadPixel(); } catch (e) {}
+</script>
+<!-- Fim do Meta Pixel -->
+
 <style>
-:root{--bg:#fdfaf2;--panel:#fff;--ink:#2a2418;--soft:#6f644f;--gold:#a8802a;--goldtx:#86631a;--line:#ece2cc;--sun:#f3dfa2;--sun2:#f6e8bd;--tint:#fbf4e2;--you:#2e7d55;--hot:#c4583f;--co:#4f5ba8;--af:#9a4f8c}
+:root{--bg:#fdfaf2;--panel:#fff;--ink:#2a2418;--soft:#6a5f4a;--gold:#a8802a;--goldtx:#86631a;--line:#ece2cc;--sun:#f3dfa2;--sun2:#f6e8bd;--tint:#fbf4e2;--you:#2e7d55;--hot:#c4583f;--co:#4f5ba8;--af:#9a4f8c;--r:20px}
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+img,video{max-width:100%;display:block}
 a{color:var(--goldtx)}
-.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
-header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:18px 0}
-.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
-.brand svg{width:40px;height:40px;flex:none}
-.word{font-size:22px;font-weight:800;letter-spacing:-.01em;line-height:1}
-.word span{font-weight:500}
-.btn{display:inline-block;background:linear-gradient(135deg,#d9b354,#a8802a);color:#fff;font-weight:700;text-decoration:none;border:0;border-radius:999px;padding:15px 26px;font-size:17px;cursor:pointer;box-shadow:0 6px 18px rgba(168,128,42,.28);font-family:inherit;text-align:center}
-.btn:hover{filter:brightness(1.05)}
-.btn.ghost{background:#fff;color:var(--goldtx);border:2px solid var(--sun);box-shadow:none}
-.btn.small{padding:10px 18px;font-size:15px}
-.hero{display:grid;gap:40px;align-items:center;padding:36px 0 56px}
-@media(min-width:900px){.hero{grid-template-columns:1.05fr .95fr;padding:56px 0 80px}}
-h1{font-size:clamp(34px,6vw,56px);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;font-weight:800}
-h1 em{font-style:normal;background:linear-gradient(180deg,transparent 58%,var(--sun) 58%)}
-.apoio{font-size:clamp(19px,2.4vw,22px);font-weight:600;color:var(--goldtx);margin:0 0 14px}
-.lead{color:var(--soft);font-size:18px;margin:0 0 26px}
-.micro{font-size:14px;color:var(--soft);margin-top:12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;box-shadow:0 10px 30px rgba(120,90,20,.08)}
-.ex-h{font-weight:800;font-size:20px;line-height:1.3;margin:0 0 4px}
-.ex-h b{color:var(--you)}
-.ex-s{font-size:14px;color:var(--soft);margin:0 0 16px}
-.ribbon{display:flex;height:46px;border-radius:12px;overflow:hidden;margin-bottom:16px}
-.ribbon div{display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:14px}
-.leg{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-.leg li{display:flex;align-items:center;gap:10px;font-size:15px}
-.leg i{width:14px;height:14px;border-radius:4px;flex:none}
-.leg b{margin-left:auto;font-variant-numeric:tabular-nums}
-.tagex{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--goldtx);background:var(--tint);border-radius:999px;padding:4px 10px;margin-bottom:12px}
-section{padding:56px 0}
-section.alt{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-h2{font-size:clamp(28px,4.2vw,40px);line-height:1.15;letter-spacing:-.02em;margin:0 0 18px;font-weight:800}
-.narrow{max-width:720px}
-.narrow p{margin:0 0 14px}
-.steps{display:grid;gap:18px;counter-reset:s;margin-top:10px}
-@media(min-width:800px){.steps{grid-template-columns:repeat(3,1fr)}}
-.step{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px}
-.step:before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--sun);color:var(--goldtx);font-weight:800;margin-bottom:12px}
-.step h3{margin:0 0 6px;font-size:19px}
-.step p{margin:0;color:var(--soft)}
-.grid{display:grid;gap:16px}
-@media(min-width:700px){.grid{grid-template-columns:repeat(2,1fr)}}
-@media(min-width:1000px){.grid.g3{grid-template-columns:repeat(3,1fr)}}
-.feat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 22px;border-left:6px solid var(--gold)}
-.feat h3{margin:0 0 4px;font-size:18px}
-.feat p{margin:0;color:var(--soft);font-size:16px}
-.feat.you{border-left-color:var(--you)}.feat.hot{border-left-color:var(--hot)}.feat.co{border-left-color:var(--co)}.feat.af{border-left-color:var(--af)}
-ul.chk{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:10px}
-ul.chk li{padding-left:32px;position:relative}
-ul.chk li:before{content:"";position:absolute;left:0;top:5px;width:20px;height:20px;border-radius:50%;background:var(--you) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
-.demo{display:grid;gap:22px;align-items:center}
-@media(min-width:850px){.demo{grid-template-columns:1fr auto}}
-form{display:grid;gap:14px}
-label{font-weight:600;font-size:15px;display:grid;gap:6px}
-input,select{font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--ink);width:100%}
-input:focus,select:focus{outline:3px solid var(--sun);border-color:var(--gold)}
-.hint{font-weight:400;color:var(--soft);font-size:13px}
-.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
-.ok{display:none;text-align:center}
-.ok h3{font-size:26px;margin:6px 0 8px;color:var(--you)}
-.err{color:var(--hot);font-size:15px;min-height:1em;margin:0}
-.lista{display:grid;gap:30px}
-@media(min-width:900px){.lista{grid-template-columns:.9fr 1.1fr;align-items:start}}
-details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 20px;margin-bottom:12px}
-summary{font-weight:700;cursor:pointer;font-size:17px}
-details p{margin:10px 0 0;color:var(--soft)}
-footer{padding:40px 0 50px;font-size:14px;color:var(--soft)}
-footer .brand svg{width:30px;height:30px}
-footer .word{font-size:18px}
-footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 16px}
+.narrow{max-width:760px}
+.sr{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.pend{background:#fff3c4;border:1.5px dashed #c99a1e;color:#6b4e08;border-radius:6px;padding:1px 6px;font-weight:600;font-size:.9em}
 [hidden]{display:none!important}
+
+/* topo */
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.brand{display:flex;align-items:center;gap:9px;text-decoration:none;color:var(--ink);min-width:0}
+.brand svg{width:36px;height:36px;flex:none}
+.word{font-size:20px;font-weight:800;letter-spacing:-.01em;line-height:1.05}
+.word span{font-weight:500}
+.word small{display:block;font-size:12px;font-weight:600;color:var(--goldtx);letter-spacing:0}
+/* logo maior (03/12) */
+header .brand svg{width:46px;height:46px}
+header .word{font-size:25px}
+header .word small{font-size:14px;margin-top:2px}
+@media(max-width:400px){header .word small{font-size:12.5px}}
+@media(min-width:960px){header .brand svg{width:56px;height:56px}header .word{font-size:31px}header .word small{font-size:16px}}
+
+/* botões */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:linear-gradient(135deg,#d9b354,#a8802a);color:#fff;font-weight:800;text-decoration:none;border:0;border-radius:999px;padding:16px 26px;font-size:17px;line-height:1.2;cursor:pointer;box-shadow:0 6px 18px rgba(168,128,42,.3);font-family:inherit;text-align:center;min-height:52px}
+.btn:hover{filter:brightness(1.05)}
+.btn.small{padding:9px 16px;font-size:14px;min-height:40px;box-shadow:none}
+.btn.wide{width:100%}
+.btn.green{background:linear-gradient(135deg,#3f9a6b,#2e7d55);box-shadow:0 6px 18px rgba(46,125,85,.28)}
+.btn.ghost{background:#fff;color:var(--goldtx);border:2px solid var(--sun);box-shadow:none}
+
+/* hero */
+.hero{padding:8px 0 28px}
+.hero-grid{display:grid;gap:18px}
+.hero-head{display:grid;grid-template-columns:1fr 92px;gap:10px;align-items:end}
+h1{font-size:clamp(30px,8.2vw,50px);line-height:1.06;letter-spacing:-.025em;margin:0 0 8px;font-weight:800}
+.sub{margin:0;color:var(--soft);font-size:17px}
+.oli{position:relative;overflow:hidden;aspect-ratio:330/365}
+.oli img{position:absolute;top:0;width:412.12%;max-width:none;height:auto;mix-blend-mode:multiply}
+.oli-orig img{left:-1.52%}
+.oli-anot img{left:-207.58%}
+.oli-com img{left:-310.6%}
+
+/* vídeo de apresentação (compacto no celular, abre ao tocar) */
+.vcard{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:10px;display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;box-shadow:0 8px 24px rgba(120,90,20,.07)}
+.vbox{position:relative;border-radius:12px;overflow:hidden;background:var(--sun2);aspect-ratio:9/16}
+.vbox video{width:100%;height:100%;object-fit:cover}
+.vplay{position:absolute;inset:0;display:grid;place-items:center;background:transparent;border:0;cursor:pointer;padding:0}
+.vplay span{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.92);display:grid;place-items:center;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.vplay svg{width:18px;height:18px;margin-left:3px}
+.vtext{font-size:15px;color:var(--soft);line-height:1.4}
+.vtext b{display:block;color:var(--ink);font-size:16px}
+.vcard.open{grid-template-columns:1fr}
+.vcard.open .vbox{max-width:360px;width:100%;margin:0 auto}
+.vcard.open .vtext{display:none}
+
+/* calculadora */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px;box-shadow:0 10px 30px rgba(120,90,20,.08)}
+.calc fieldset{border:0;padding:0;margin:0 0 14px}
+.calc legend{font-weight:800;font-size:19px;line-height:1.3;margin-bottom:12px;padding:0}
+.pills{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pill{position:relative}
+.pill input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.pill span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:8px 10px;border:2px solid var(--line);border-radius:14px;font-weight:700;font-size:15px;line-height:1.25;background:#fff;transition:background .15s,border-color .15s}
+.pill input:checked+span{border-color:var(--gold);background:var(--tint);box-shadow:inset 0 0 0 1px var(--gold)}
+.pill input:focus-visible+span{outline:3px solid var(--gold);outline-offset:2px}
+.solo{background:var(--tint);border-left:5px solid var(--gold);border-radius:12px;padding:12px 14px;font-size:15px;margin:0 0 14px}
+.fields{display:grid;gap:14px;margin-bottom:16px}
+.f label{display:block;font-weight:700;font-size:15px;margin-bottom:6px;line-height:1.35}
+.f .hint{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.inp{display:flex;align-items:center;border:1.5px solid #e0d3b4;border-radius:12px;background:#fff;overflow:hidden}
+.inp:focus-within{outline:3px solid var(--sun);border-color:var(--gold)}
+.inp i{font-style:normal;color:var(--soft);font-weight:700;padding:0 12px;background:var(--tint);align-self:stretch;display:flex;align-items:center}
+.inp input{font:inherit;font-size:18px;font-weight:700;padding:12px;border:0;outline:0;width:100%;min-width:0;background:transparent;color:var(--ink);font-variant-numeric:tabular-nums}
+.f[aria-invalid] .inp,.inp.bad{border-color:var(--hot)}
+.ferr{color:#a8432e;font-size:13px;font-weight:600;margin:4px 0 0;min-height:0}
+.micro{font-size:14px;color:var(--soft);margin:10px 0 0;text-align:center}
+.lgpd{display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--soft);background:var(--tint);border-radius:12px;padding:10px 12px;margin-top:12px;line-height:1.45}
+.lgpd svg{flex:none;width:18px;height:18px;margin-top:1px}
+
+/* resultado */
+.result{margin-top:18px;border-top:2px dashed var(--line);padding-top:18px}
+.res-top{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;margin-bottom:12px}
+.res-h{font-size:22px;line-height:1.25;font-weight:800;margin:0}
+.res-h b{color:var(--you);white-space:nowrap;transition:background .4s}
+.res-h b.lit{background:#e3f2e9;border-radius:6px;padding:0 4px}
+.res-h:focus{outline:none}
+.clip{background:#fffdf7;border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px}
+.clip p{margin:0 0 8px;font-weight:700;font-size:14px;color:var(--goldtx)}
+.clip ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.clip li{display:flex;align-items:center;gap:10px;font-size:15px}
+.clip li i{width:12px;height:12px;border-radius:4px;flex:none}
+.clip li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.clip li.you{border-top:1px solid var(--line);padding-top:6px;font-weight:800;color:var(--you)}
+.bar{display:flex;height:14px;border-radius:999px;overflow:hidden;margin:10px 0 2px;background:var(--line)}
+.bar div{height:100%;width:0;transition:width .6s ease}
+.anim li{opacity:0;transform:translateY(6px)}
+.anim li.on{opacity:1;transform:none;transition:opacity .35s,transform .35s}
+.note{font-size:14px;color:var(--soft);margin:0 0 12px}
+.res-cta{margin:0 0 12px}
+.plats-q{border:0;padding:0;margin:0 0 14px;min-width:0}
+.plats-q legend{font-weight:700;margin:0 0 8px;padding:0}
+.plats-q .hint{display:block;font-weight:500;color:var(--soft);font-size:13px}
+.pills.pills2{grid-template-columns:1fr 1fr!important}
+.comp{background:var(--tint);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:0 0 14px}
+.comp-h{font-weight:800;margin:0 0 8px}
+.comp dl{margin:0;display:grid;gap:6px}
+.comp dl div{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.comp dt{margin:0}.comp dd{margin:0;white-space:nowrap}
+.comp .tot{border-top:1px solid var(--line);padding-top:6px;font-weight:800}
+.down{display:flex;justify-content:center;margin-top:6px}
+
+/* seções */
+section{padding:44px 0}
+section.alt{background:var(--tint);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+h2{font-size:clamp(26px,6.4vw,40px);line-height:1.13;letter-spacing:-.02em;margin:0 0 12px;font-weight:800}
+.lead{color:var(--soft);font-size:18px;margin:0 0 22px}
+.vwide{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#fff;box-shadow:0 10px 30px rgba(120,90,20,.08)}
+.vwide video{width:100%;aspect-ratio:16/9;background:var(--sun2)}
+.fine{font-size:13px;color:var(--soft);margin:10px 0 0}
+.center{text-align:center}
+
+/* oferta */
+.planos-sw{display:inline-flex;flex-wrap:wrap;gap:4px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px;margin:4px 0 18px}
+.planos-sw button{font:inherit;font-size:15px;font-weight:700;border:0;border-radius:999px;padding:9px 16px;background:transparent;color:var(--soft);cursor:pointer}
+.planos-sw button[aria-pressed="true"]{background:var(--sun2);color:var(--ink)}
+.plans3{display:grid;gap:16px;margin:0 0 16px}
+@media(min-width:900px){.plans3{grid-template-columns:repeat(3,1fr)}}
+.plan .who{color:var(--soft);font-size:15px;margin:0 0 12px}
+.plans{display:grid;gap:16px;margin:6px 0 16px}
+.plan{position:relative;background:#fff;border:1.5px solid var(--line);border-radius:22px;padding:22px 20px 20px}
+.plan.star{border:2.5px solid var(--gold);background:linear-gradient(180deg,#fffaf0,#fff 40%);box-shadow:0 14px 36px rgba(168,128,42,.18)}
+.tag{position:absolute;top:-13px;left:20px;background:var(--hot);color:#fff;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 12px;border-radius:999px}
+.plan h3{margin:0 0 6px;font-size:20px}
+.price{display:flex;align-items:baseline;gap:6px;margin:0 0 4px}
+.price b{font-size:44px;line-height:1;letter-spacing:-.02em}
+.price span{color:var(--soft);font-weight:700}
+.renew{margin:0 0 10px;font-weight:700;color:var(--you);font-size:15px}
+.plan ul{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px;font-size:15px}
+.plan li{padding-left:28px;position:relative}
+.plan li:before{content:"";position:absolute;left:0;top:3px;width:18px;height:18px;border-radius:50%;background:var(--you) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 10.5l3.2 3L15 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/18px no-repeat}
+.vagas{font-size:14px;font-weight:700;color:#9a3f2b;background:#fbeee9;border-radius:10px;padding:8px 10px;margin:0 0 14px}
+.more{text-align:center;font-size:15px;margin:0 0 18px}
+.guar{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center;background:#fff;border:1.5px solid var(--sun);border-radius:18px;padding:14px 16px;margin:0 0 12px}
+.seal{width:62px;height:62px;border-radius:50%;background:var(--you);color:#fff;display:grid;place-items:center;text-align:center;font-weight:800;line-height:1;font-size:26px}
+.seal small{display:block;font-size:10px;letter-spacing:.04em;margin-top:2px}
+.guar p{margin:0;font-size:15px}
+.plats{text-align:center;font-size:15px;font-weight:600;color:var(--goldtx);margin:0}
+
+/* e-mail */
+.mail form{display:grid;gap:10px}
+.mail label{font-weight:700;font-size:15px}
+.mail input[type=email]{font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid #e0d3b4;border-radius:12px;width:100%;background:#fff;color:var(--ink)}
+.mail input[type=email]:focus{outline:3px solid var(--sun);border-color:var(--gold)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.err{color:#a8432e;font-size:14px;margin:0;min-height:0}
+
+/* VSL / segurança / FAQ / garantia */
+.ph{border:2px dashed #d8c38e;border-radius:16px;background:#fffaf0;aspect-ratio:16/9;display:grid;place-items:center;text-align:center;padding:16px}
+.quote{display:grid;grid-template-columns:70px 1fr;gap:14px;align-items:start}
+.quote blockquote{margin:0;background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px 18px;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.chips li{background:#fff;border:1.5px solid var(--sun);border-radius:999px;padding:6px 12px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--goldtx)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin-bottom:10px}
+summary{font-weight:700;cursor:pointer;font-size:17px}
+details p,details ul{margin:10px 0 0;color:var(--soft)}
+.final{display:grid;gap:20px;align-items:center}
+.final .oli{width:150px;margin:0 auto}
+.bord{font-weight:700;color:var(--goldtx);margin:14px 0 0}
+
+footer{padding:34px 0 120px;font-size:14px;color:var(--soft);border-top:1px solid var(--line)}
+footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
+
+/* barra fixa de CTA (celular) e aviso de cookies */
+.sticky{position:fixed;left:0;right:0;bottom:0;z-index:20;background:rgba(253,250,242,.97);border-top:1px solid var(--line);padding:10px 16px calc(10px + env(safe-area-inset-bottom));display:flex;gap:12px;align-items:center;justify-content:space-between;transform:translateY(110%);transition:transform .25s;box-shadow:0 -6px 20px rgba(120,90,20,.08)}
+.sticky.show{transform:none}
+.sticky p{margin:0;font-size:14px;line-height:1.3}
+.sticky p b{display:block;font-size:16px}
+.cookie{position:fixed;left:12px;right:12px;bottom:12px;z-index:30;background:#fff;border:1px solid var(--line);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(120,90,20,.15);display:flex;gap:12px;align-items:center;font-size:13px;max-width:640px;margin:0 auto}
+.cookie p{margin:0;flex:1 1 220px}
+.cookie{flex-wrap:wrap}
+
+@media(min-width:720px){
+  .pills{grid-template-columns:repeat(4,1fr)}
+  .plans{grid-template-columns:1.1fr 1fr;align-items:stretch}
+  .sticky{display:none}
+}
+@media(min-width:960px){
+  .wrap{padding:0 24px}
+  .hero{padding:24px 0 56px}
+  .hero-grid{grid-template-columns:.92fr 1.08fr;gap:36px;align-items:start}
+  .hero-head{grid-template-columns:1fr 130px}
+  .vcard{grid-template-columns:1fr;padding:12px}
+  .vcard .vbox{max-width:340px;width:100%;margin:0 auto}
+  .vcard .vtext{display:none}
+  .calc{padding:28px}
+  section{padding:72px 0}
+  .final{grid-template-columns:200px 1fr}
+  .final .oli{width:200px}
+}
+/* destaque do vídeo da Óli (03/12): cartão dourado claro, moldura e play que chamam a atenção (sem escurecer) */
+.vcard{position:relative;background:linear-gradient(140deg,#fff7e0 0%,var(--sun2) 55%,var(--sun) 100%);border:2px solid #e3c77c;box-shadow:0 0 0 6px rgba(243,223,162,.45),0 14px 34px rgba(168,128,42,.22)}
+.vcard .vbox{border:3px solid #fff;box-shadow:0 0 0 2px var(--gold),0 10px 26px rgba(168,128,42,.32)}
+.vplay span{width:52px;height:52px;background:#fff;border:3px solid var(--gold);box-shadow:0 0 0 0 rgba(217,179,84,.6),0 6px 18px rgba(134,99,26,.35);animation:vpulse 2.4s ease-out infinite}
+.vplay svg{width:20px;height:20px}
+.vplay:hover span,.vplay:focus-visible span{transform:scale(1.08)}
+.vplay span{transition:transform .2s}
+.vtext b{font-size:17px;line-height:1.3;margin-bottom:4px}
+.vtext b::after{content:"";display:block;width:44px;height:4px;border-radius:4px;background:linear-gradient(90deg,#d9b354,var(--gold));margin-top:8px}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 rgba(217,179,84,.65),0 6px 18px rgba(134,99,26,.35)}70%{box-shadow:0 0 0 16px rgba(217,179,84,0),0 6px 18px rgba(134,99,26,.35)}100%{box-shadow:0 0 0 0 rgba(217,179,84,0),0 6px 18px rgba(134,99,26,.35)}}
+@media(max-width:959px){
+  .vcard{grid-template-columns:116px 1fr;padding:12px}
+}
+@media(min-width:960px){
+  .vcard{grid-template-columns:200px 1fr;padding:16px 22px 16px 16px;gap:22px}
+  .vcard .vbox{max-width:none;margin:0}
+  .vplay span{width:68px;height:68px;border-width:4px}
+  .vplay svg{width:26px;height:26px;margin-left:4px}
+  .vcard .vtext{display:block;margin:0;font-size:16px}
+  .vtext b{font-size:21px;margin-bottom:6px}
+  .vcard.open .vbox{max-width:360px;margin:0 auto}
+}
+@media(prefers-reduced-motion:reduce){
+  .vplay span{animation:none}
+  .vplay:hover span,.vplay:focus-visible span{transform:none}
+}
+
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *{transition:none!important;animation:none!important}
+  .anim li{opacity:1;transform:none}
+}
 </style>
 </head>
 <body>
@@ -101,175 +290,643 @@ footer nav{display:flex;flex-wrap:wrap;gap:8px 18px;margin:12px 0}
 <path d="M29.8 30.9A9 9 0 0 1 26.5 32.6L24 24z" fill="#9a4f8c"/>
 <circle cx="24" cy="24" r="3.6" fill="#2a2418"/>
 <circle cx="22.6" cy="22.4" r="1.2" fill="#e9cb7a"/>
-</symbol></defs></svg>
+</symbol>
+<symbol id="play" viewBox="0 0 20 20"><path d="M5 3.5v13l11-6.5z" fill="#86631a"/></symbol>
+<symbol id="lock" viewBox="0 0 20 20"><rect x="4" y="9" width="12" height="9" rx="2" fill="#2e7d55"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9" fill="none" stroke="#2e7d55" stroke-width="2"/></symbol>
+</defs></svg>
+
+<a class="sr" href="#calc">Ir para a calculadora</a>
 
 <div class="wrap">
 <header class="top">
-  <a class="brand" href="/" aria-label="VendasView"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></a>
-  <a class="btn small" href="#lista">Entrar na lista</a>
+  <a class="brand" href="/" aria-label="VendasView, página inicial"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>Seu lucro de verdade, numa tela só.</small></div></a>
+  <a class="btn small" href="#oferta">Quero ser Fundador</a>
 </header>
+</div>
 
+<main>
+<!-- 1. TOPO: vídeo de apresentação (copy-base seção 11) + calculadora (4.1) e resultado (4.2) -->
 <div class="hero">
+ <div class="wrap hero-grid">
   <div>
-    <h1>Veja quanto cada venda deixa no <em>seu bolso</em></h1>
-    <p class="apoio">Faturamento é o que a plataforma mostra. O VendasView mostra quanto é seu de verdade.</p>
-    <p class="lead">Conecte as plataformas onde você vende seus cursos e infoprodutos e veja, numa tela só, quanto vendeu e para onde foi cada real: taxa da plataforma, coprodutores, afiliados e o que sobrou para você.</p>
-    <a class="btn" href="#lista">Quero entrar na lista de espera</a>
-    <p class="micro">Estamos em pré-lançamento. Quem entra na lista agora garante a condição de fundador.</p>
-  </div>
-  <div class="card" aria-label="Exemplo do painel com valores fictícios">
-    <span class="tagex">Exemplo com valores fictícios</span>
-    <p class="ex-h">Você ficou com <b>R$ 5.960</b> de R$&nbsp;10.000 vendidos</p>
-    <p class="ex-s">Para onde foram os R$ 10.000 vendidos em novembro</p>
-    <div class="ribbon" role="img" aria-label="Você 59,6%, plataforma 10,4%, coprodutores 18%, afiliados 12%">
-      <div style="width:59.6%;background:var(--you)">R$ 5.960</div>
-      <div style="width:10.4%;background:var(--hot)"></div>
-      <div style="width:18%;background:var(--co)">18%</div>
-      <div style="width:12%;background:var(--af)">12%</div>
-    </div>
-    <ul class="leg">
-      <li><i style="background:var(--you)"></i>Você recebeu<b>R$ 5.960</b></li>
-      <li><i style="background:var(--hot)"></i>Taxa da plataforma<b>R$ 1.040</b></li>
-      <li><i style="background:var(--co)"></i>Coprodutores<b>R$ 1.800</b></li>
-      <li><i style="background:var(--af)"></i>Afiliados<b>R$ 1.200</b></li>
-    </ul>
-  </div>
-</div>
-</div>
-
-<section class="alt">
-  <div class="wrap narrow">
-    <h2>Você vendeu. Mas quanto ficou com você?</h2>
-    <p>Você abre a plataforma e vê um número bonito de faturamento. Aí chega o dinheiro na conta e ele é bem menor.</p>
-    <p>No caminho saiu a taxa da plataforma. Saiu a parte do coprodutor. Saiu a comissão de cada afiliado. E cada pedaço dessa conta está numa tela diferente, às vezes em plataformas diferentes, ou numa planilha que dá trabalho manter em dia.</p>
-    <p><b>Resultado:</b> você decide preço, parceria e investimento em anúncio sem saber direito quanto cada produto deixa no seu bolso.</p>
-  </div>
-</section>
-
-<section>
-  <div class="wrap">
-    <h2>Três passos, nenhuma planilha</h2>
-    <div class="steps">
-      <div class="step"><h3>Entre com seu e-mail</h3><p>Sem instalar nada.</p></div>
-      <div class="step"><h3>Conecte onde você vende</h3><p>Uma plataforma ou várias, do jeito que for o seu caso.</p></div>
-      <div class="step"><h3>Veja para onde foi cada real</h3><p>O VendasView organiza tudo e mostra quanto vendeu, quanto foi para cada parte e quanto é seu.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="alt">
-  <div class="wrap">
-    <h2>Tudo o que você precisa saber, numa tela só</h2>
-    <div class="grid g3">
-      <div class="feat you"><h3>Seu líquido real</h3><p>O valor que é seu de verdade no período, já sem taxas, coprodução e afiliados.</p></div>
-      <div class="feat hot"><h3>Quanto foi de taxa</h3><p>Quanto cada plataforma ficou das suas vendas.</p></div>
-      <div class="feat co"><h3>Quanto foi para coprodutores</h3><p>A divisão clara, sem precisar fazer a conta na mão.</p></div>
-      <div class="feat af"><h3>Quanto foi para afiliados</h3><p>Quanto suas parcerias custam e o que elas trazem.</p></div>
-      <div class="feat"><h3>Ranking de produtos</h3><p>Quais vendem mais e quais deixam mais dinheiro para você, que nem sempre são os mesmos.</p></div>
-      <div class="feat"><h3>Filtros simples</h3><p>Por produto, por plataforma e por período. Todas as plataformas juntas ou uma de cada vez.</p></div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap grid">
+   <div class="hero-head">
     <div>
-      <h2>Feito para quem vive de infoproduto</h2>
-      <ul class="chk">
-        <li>Produtores que vendem cursos, mentorias, e-books ou comunidades e querem saber quanto realmente ganham.</li>
-        <li>Coprodutores que querem enxergar a própria parte com clareza.</li>
-        <li>Quem vende em mais de uma plataforma e cansou de somar relatórios.</li>
-        <li>Quem está começando e quer entender os números desde já, sem precisar ser bom de planilha.</li>
-      </ul>
-      <p><b>Se você sabe entrar na sua plataforma de vendas, sabe usar o VendasView.</b></p>
+     <h1>Calculadora do líquido real</h1>
+     <p class="sub">Para quem vende com coprodutor ou afiliado. Descubra, em 1 minuto, quanto ficou com você e quanto foi para cada parte da venda.</p>
     </div>
-    <div class="card">
-      <h2 style="font-size:28px">O VendasView só olha. Não mexe em nada.</h2>
-      <p>A conexão com suas plataformas é <b>só de leitura</b>. O VendasView lê seus dados de venda para montar o painel e não altera nada nas suas contas: não cria, não edita e não apaga produtos, ofertas, preços, afiliados ou pagamentos.</p>
-      <p style="margin:0">Seus dados servem para uma coisa: mostrar seus números para você.</p>
-    </div>
-  </div>
-</section>
+    <div class="oli oli-orig" role="img" aria-label="A Óli, corujinha contadora, com a prancheta debaixo da asa"><img src="oli.svg" alt="" width="1360" height="700" fetchpriority="high"></div>
+   </div>
 
-<section class="alt">
-  <div class="wrap demo">
-    <div>
-      <h2>Veja o painel antes de todo mundo</h2>
-      <p style="margin:0 0 6px">Montamos um painel de exemplo, com dados fictícios, para você ver como fica: o total vendido, o caminho de cada real e o que sobra no final.</p>
-      <p class="micro" style="margin:0">Os dados do exemplo são inventados. Os seus vão aparecer quando você conectar sua conta.</p>
+   <!-- Vídeo de apresentação do produto (seção 11). Arquivo será enviado depois para videos/ -->
+   <div class="vcard" id="vcard" style="margin-top:18px">
+    <div class="vbox">
+     <video id="vApresentacao" preload="none" playsinline poster="img/poster-apresentacao.jpg" aria-label="Vídeo: a Óli apresenta o VendasView, cerca de 1 minuto e 16 segundos, com legenda">
+      <source src="videos/apresentacao-produto.mp4" type="video/mp4">
+     </video>
+     <button class="vplay" type="button" id="vPlay" aria-label="Assistir ao vídeo de apresentação"><span><svg aria-hidden="true"><use href="#play"/></svg></span></button>
     </div>
-    <a class="btn ghost" href="/demo/">Ver o painel de exemplo</a>
+    <p class="vtext"><b>Olá! Eu sou a Óli, sua contadora no escuro.</b>Aperte o play e veja, em pouco mais de 1 minuto, quanto fica com você e quanto recebeu cada coprodutor. Vídeo com legenda.</p>
+   </div>
   </div>
-</section>
 
-<section id="lista">
-  <div class="wrap lista">
-    <div>
-      <h2>Garanta seu lugar e a condição de fundador</h2>
-      <p>O VendasView está quase pronto. Entre na lista para ser avisado primeiro e receber uma condição especial de fundador no lançamento.</p>
-    </div>
-    <div class="card">
-      <form id="f" novalidate>
-        <label>Seu nome<input name="nome" autocomplete="name" required maxlength="120"></label>
-        <label>Seu melhor e-mail<input name="email" type="email" autocomplete="email" required maxlength="160"></label>
-        <label>WhatsApp (opcional)<span class="hint">Só para avisos importantes do lançamento.</span><input name="whatsapp" type="tel" autocomplete="tel" maxlength="30" inputmode="tel"></label>
-        <label>Em qual plataforma você vende?
-          <select name="plataforma" required>
-            <option value="">Escolha uma opção</option>
-            <option>Hotmart</option><option>Kiwify</option><option>Eduzz</option><option>Monetizze</option><option>Outra</option>
-          </select>
-        </label>
-        <div class="hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
-        <p class="err" id="err" role="alert"></p>
-        <button class="btn" type="submit" id="bt">Quero minha condição de fundador</button>
-        <p class="micro" style="margin:0">Seus dados são usados só para falar com você sobre o VendasView. Nada de spam. Veja a <a href="/privacidade.html">Política de Privacidade</a>.</p>
-      </form>
-      <div class="ok" id="ok" role="status">
-        <svg width="56" height="56" aria-hidden="true"><use href="#logo"/></svg>
-        <h3>Você está na lista!</h3>
-        <p>Assim que o VendasView abrir, você recebe o aviso por e-mail, com a sua condição de fundador. Para não perder a mensagem, salve nosso e-mail nos seus contatos.</p>
-        <p>Enquanto isso, que tal <a href="/demo/">ver o painel de exemplo</a>?</p>
+  <!-- 4.1 Calculadora -->
+  <div class="card calc" id="calc">
+   <form id="calcForm" novalidate>
+    <fieldset>
+     <legend>Você divide suas vendas com alguém?</legend>
+     <div class="pills" role="radiogroup">
+      <label class="pill"><input type="radio" name="divide" value="copro"><span>Tenho coprodutor</span></label>
+      <label class="pill"><input type="radio" name="divide" value="afil"><span>Tenho afiliados</span></label>
+      <label class="pill"><input type="radio" name="divide" value="dois"><span>Tenho os dois</span></label>
+      <label class="pill"><input type="radio" name="divide" value="solo"><span>Não, vendo sozinho</span></label>
+     </div>
+     <p class="ferr" id="eDivide" aria-live="polite"></p>
+    </fieldset>
+
+    <p class="solo" id="soloMsg" role="status" hidden>Vendendo sozinho, o relatório da sua plataforma já mostra quase tudo que você precisa. O VendasView faz mais diferença quando a venda é dividida com coprodutor ou afiliado. Se quiser, calcule assim mesmo.</p>
+
+    <div class="fields" id="fields" hidden>
+     <fieldset class="plats-q" data-f="plat">
+      <legend>Onde você vende?<span class="hint">Pode marcar as duas.</span></legend>
+      <div class="pills pills2">
+       <label class="pill"><input type="checkbox" name="plat" value="H"><span>Hotmart</span></label>
+       <label class="pill"><input type="checkbox" name="plat" value="K"><span>Kiwify</span></label>
       </div>
+      <p class="micro" style="margin:6px 0 0">Eduzz chegando.</p>
+      <p class="ferr" id="ePlat" aria-live="polite"></p>
+     </fieldset>
+     <div class="f" data-f="brutoH" data-plat="H" hidden>
+      <label for="iBrutoH">Quanto você vendeu na Hotmart no mês (bruto)</label>
+      <div class="inp"><i aria-hidden="true">R$</i><input id="iBrutoH" class="money" inputmode="numeric" autocomplete="off" placeholder="20.000" aria-describedby="eBrutoH"></div>
+      <p class="ferr" id="eBrutoH" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="taxaH" data-plat="H" hidden>
+      <label for="iTaxaH">Taxa da Hotmart, em %<span class="hint">confira no seu contrato</span></label>
+      <div class="inp"><input id="iTaxaH" inputmode="decimal" autocomplete="off" placeholder="10" aria-describedby="eTaxaH"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eTaxaH" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="brutoK" data-plat="K" hidden>
+      <label for="iBrutoK">Quanto você vendeu na Kiwify no mês (bruto)</label>
+      <div class="inp"><i aria-hidden="true">R$</i><input id="iBrutoK" class="money" inputmode="numeric" autocomplete="off" placeholder="20.000" aria-describedby="eBrutoK"></div>
+      <p class="ferr" id="eBrutoK" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="taxaK" data-plat="K" hidden>
+      <label for="iTaxaK">Taxa da Kiwify, em %<span class="hint">confira no seu contrato</span></label>
+      <div class="inp"><input id="iTaxaK" inputmode="decimal" autocomplete="off" placeholder="10" aria-describedby="eTaxaK"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eTaxaK" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="afilShare" data-show="afil dois">
+      <label for="iAfilShare">Quanto das suas vendas veio de afiliados<span class="both"> nas duas plataformas</span>, em %</label>
+      <div class="inp"><input id="iAfilShare" name="afilShare" inputmode="decimal" autocomplete="off" placeholder="50" aria-describedby="eAfilShare"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eAfilShare" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="afilComm" data-show="afil dois">
+      <label for="iAfilComm">Comissão média dos afiliados<span class="both"> nas duas plataformas</span>, em %</label>
+      <div class="inp"><input id="iAfilComm" name="afilComm" inputmode="decimal" autocomplete="off" placeholder="40" aria-describedby="eAfilComm"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eAfilComm" aria-live="polite"></p>
+     </div>
+     <div class="f" data-f="copro" data-show="copro dois">
+      <label for="iCopro">Parte dos coprodutores<span class="both"> nas duas plataformas</span>, em %</label>
+      <div class="inp"><input id="iCopro" name="copro" inputmode="decimal" autocomplete="off" placeholder="30" aria-describedby="eCopro"><i aria-hidden="true">%</i></div>
+      <p class="ferr" id="eCopro" aria-live="polite"></p>
+     </div>
     </div>
+
+    <button class="btn wide green" type="submit" id="calcBtn">Calcular meu líquido</button>
+    <p class="micro">Grátis. Sem cadastro e sem conectar conta. O resultado aparece aqui mesmo.</p>
+    <p class="lgpd"><svg aria-hidden="true"><use href="#lock"/></svg><span>Os valores que você digita servem só para esta conta e não ficam guardados. Para medir nossos anúncios, registramos só que um cálculo foi feito, se há coprodutor ou afiliado e uma faixa de faturamento.</span></p>
+   </form>
+
+   <!-- 4.2 Resultado (na tela, sem pedir e-mail) -->
+   <div class="result" id="result" hidden aria-live="polite">
+    <div class="res-top">
+     <div class="oli oli-anot" role="img" aria-label="A Óli anotando na prancheta"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
+     <h2 class="res-h" id="resH" tabindex="-1">Dos <span id="rBruto">R$ 20.000</span> que você vendeu<span id="rDuas" hidden> nas duas plataformas</span>, <b id="rLiq">R$ 10.000</b> ficaram com você.</h2>
+    </div>
+    <div class="clip">
+     <p>A Óli anotou:</p>
+     <ul id="rList" class="anim">
+      <li data-k="taxa"><i style="background:var(--hot)"></i><span id="rTaxaLbl">taxa da plataforma</span><b id="rTaxa"></b></li>
+      <li data-k="afil"><i style="background:var(--af)"></i>afiliados<b id="rAfil"></b></li>
+      <li data-k="copro"><i style="background:var(--co)"></i>coprodutores<b id="rCopro"></b></li>
+     </ul>
+     <div class="bar" aria-hidden="true"><div id="bTaxa" style="background:var(--hot)"></div><div id="bAfil" style="background:var(--af)"></div><div id="bCopro" style="background:var(--co)"></div><div id="bYou" style="background:var(--you)"></div></div>
+    </div>
+    <p class="note">Essa conta usa as médias que você informou. Na vida real, cada venda tem um afiliado, uma comissão e uma moeda diferente. O VendasView faz essa conta venda por venda, com os dados da Hotmart e da Kiwify, e mostra o valor exato de cada uma.</p>
+    <div class="comp" id="rComp" hidden>
+     <p class="comp-h">Plataforma por plataforma</p>
+     <dl>
+      <div><dt>Na Hotmart ficou com você</dt><dd><b id="rLiqH"></b></dd></div>
+      <div><dt>Na Kiwify ficou com você</dt><dd><b id="rLiqK"></b></dd></div>
+      <div class="tot"><dt>Total das duas</dt><dd><b id="rLiqT"></b></dd></div>
+     </dl>
+     <p class="micro" style="margin:8px 0 0">Mesma parte de afiliados e coprodutores nas duas, para a conta caber em 1 minuto.</p>
+     <p style="margin:10px 0 0">No painel, Hotmart e Kiwify já chegam somadas, venda a venda, com a taxa e quanto recebeu cada coprodutor e cada afiliado. E dá para ver uma de cada vez.</p>
+    </div>
+    <p class="res-cta"><b>O VendasView faz essa conta venda por venda, sozinho, e monta o extrato dos coprodutores:</b> quanto ficou com você e quanto recebeu cada coprodutor, tudo junto. Pronto para copiar e mandar ao contador. Veja no painel aqui embaixo, com dados de exemplo. <a href="#demo" aria-label="Ir para o painel de exemplo">↓</a></p>
+   </div>
   </div>
+ </div>
+</div>
+
+<!-- 4.3 Demo do painel (vídeo demo-oli-v2) -->
+<section class="alt" id="demo">
+ <div class="wrap narrow">
+  <h2>O painel por dentro, com dados de exemplo</h2>
+  <div class="vwide">
+   <video preload="none" playsinline controls poster="img/poster-demo.jpg" aria-label="Vídeo: tour do painel do VendasView com dados de exemplo, cerca de 1 minuto e 22 segundos, com legenda">
+    <source src="videos/demo-oli.mp4" type="video/mp4">
+   </video>
+  </div>
+  <p class="fine">Dados de exemplo. VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
+  <p class="center" style="margin:18px 0 0"><a class="btn ghost" href="/demo/">Ver o painel de exemplo</a></p>
+ </div>
 </section>
 
-<section class="alt">
-  <div class="wrap narrow">
-    <h2>Perguntas frequentes</h2>
-    <details><summary>Quanto vai custar?</summary><p>O preço ainda não foi definido. Ele será anunciado no lançamento, e quem estiver na lista de espera fica sabendo primeiro e recebe a condição de fundador.</p></details>
-    <details><summary>Quando o VendasView vai ser lançado?</summary><p>Ainda não temos data fechada. Preferimos não prometer um dia que não sabemos se vamos cumprir. Quem está na lista é avisado antes de todo mundo.</p></details>
-    <details><summary>Funciona com a plataforma onde eu vendo?</summary><p>O VendasView está sendo construído para produtores que vendem em plataformas como Hotmart, Kiwify e Eduzz. No formulário, conte onde você vende. Essa resposta ajuda a decidir quais plataformas entram primeiro.</p></details>
-    <details><summary>Conectar minha conta é seguro? O VendasView pode mudar alguma coisa?</summary><p>A conexão é só de leitura. O VendasView consegue ver seus dados de venda para montar o painel, mas não tem como alterar nada nas suas contas: produtos, ofertas, preços, afiliados e pagamentos continuam exatamente como estão.</p></details>
-    <details><summary>O VendasView é da Hotmart, da Kiwify ou da Eduzz?</summary><p>Não. O VendasView é um produto independente e não tem vínculo com essas plataformas. Ele só se conecta a elas para mostrar seus números num lugar só.</p></details>
+<!-- 4.4 Oferta -->
+<section id="oferta">
+ <div class="wrap narrow">
+  <h2>O extrato dos coprodutores, venda a venda, a partir de hoje</h2>
+  <p class="lead">Quanto ficou com você e com cada coprodutor, venda a venda, pronto para o contador.</p>
+
+  <div class="plans">
+   <!-- Cartão 1: Fundador (some na versão B) -->
+   <article class="plan star" id="planFundador" aria-labelledby="hFund">
+    <span class="tag">Só 100 vagas</span>
+    <h3 id="hFund">Fundador</h3>
+    <p class="price"><b>R$ 297</b><span>por ano</span></p>
+    <p class="renew">e renova sempre a R$ 297 enquanto você continuar assinando</p>
+    <ul>
+     <li>Preço de fundador para sempre. O anual normal é R$ 397: R$ 100 a menos todo ano.</li>
+     <li>Extrato por coprodutor e afiliado, venda a venda, 12 meses de histórico, atualiza sozinho de hora em hora</li>
+    </ul>
+    <p class="vagas">Só para as 100 primeiras assinaturas.<span id="vagasRest" hidden> Restam <span id="vagas"></span> vagas.</span></p>
+    <a class="btn wide" data-checkout="fundador" href="#CHECKOUT_FUNDADOR">Quero ser Fundador</a>
+   </article>
+
+   <!-- Versão B: Essencial anual (aparece só quando as vagas acabarem: VV_CONFIG.fundadorEsgotado = true) -->
+   <article class="plan" id="planAnual" hidden aria-labelledby="hAnual">
+    <h3 id="hAnual">Essencial anual</h3>
+    <p class="price"><b>R$ 397</b><span>/ano</span></p>
+    <p class="renew">menos que 12 mensalidades</p>
+    <ul><li>Extrato por coprodutor e afiliado, venda a venda, 12 meses de histórico, atualiza sozinho de hora em hora</li></ul>
+    <a class="btn wide ghost" data-checkout="anual" href="#CHECKOUT_ESSENCIAL_ANUAL">Assinar o Essencial anual</a>
+   </article>
+
+   <!-- Cartão 2: Essencial mensal -->
+   <article class="plan" id="planEssencial" aria-labelledby="hEss">
+    <h3 id="hEss">Essencial mensal</h3>
+    <p class="price"><b>R$ 47</b><span>/mês</span></p>
+    <ul><li>Extrato por coprodutor e afiliado, venda a venda, 12 meses de histórico, atualiza sozinho de hora em hora</li></ul>
+    <a class="btn wide ghost" data-checkout="essencial" href="#CHECKOUT_ESSENCIAL">Assinar o Essencial</a>
+   </article>
   </div>
+
+  <p class="more">Quer ver 3 anos ou 5+ anos de histórico? <a href="#planos">Ver todos os planos</a></p>
+
+  <div class="guar">
+   <div class="seal" aria-hidden="true">7<small>DIAS</small></div>
+   <p><b>7 dias de garantia.</b> Assine, conecte, veja seus números. Se não valer, você tem 7 dias para pedir tudo de volta.</p>
+  </div>
+  <p class="plats">Funciona com a Hotmart e a Kiwify, juntas ou separadas. Eduzz chegando.</p>
+ </div>
 </section>
+
+<!-- 4.4b Todos os planos (copy-base seção 14). O app manda "mais histórico" para /#planos. -->
+<section class="alt" id="planos">
+ <div class="wrap">
+  <h2>Quanto do seu passado você quer enxergar?</h2>
+  <p>O mesmo extrato dos coprodutores em todos os planos. Muda só quantos anos de vendas a Óli anota para você.</p>
+  <div class="planos-sw" role="group" aria-label="Forma de pagamento">
+   <button type="button" id="swM" aria-pressed="true">Mensal</button>
+   <button type="button" id="swA" aria-pressed="false">Anual: menos que 9 mensalidades</button>
+  </div>
+  <div class="plans3">
+   <article class="plan" aria-labelledby="hPEssencial">
+    <h3 id="hPEssencial">Essencial</h3>
+    <p class="price"><b data-m="R$ 47" data-a="R$ 397">R$ 47</b><span data-m="/mês" data-a="/ano">/mês</span></p>
+    <p class="who">Para fechar o mês e o ano com os coprodutores e o contador.</p>
+    <ul><li>12 meses de histórico</li><li>Extrato por coprodutor e afiliado, venda a venda</li><li>Atualiza sozinho, de hora em hora</li></ul>
+    <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=iudzhmhh" data-pa="https://pay.hotmart.com/I108766603O?off=pp4rp5ey" data-nome="essencial" href="https://pay.hotmart.com/I108766603O?off=iudzhmhh">Quero o Essencial</a>
+   </article>
+   <article class="plan" aria-labelledby="hPPlus">
+    <h3 id="hPPlus">Plus</h3>
+    <p class="price"><b data-m="R$ 62" data-a="R$ 527">R$ 62</b><span data-m="/mês" data-a="/ano">/mês</span></p>
+    <p class="who">Para conferir parcerias antigas e comparar um lançamento com o outro.</p>
+    <ul><li>3 anos de histórico</li><li>Tudo do Essencial</li><li>Veja 2 anos, 3 anos ou tudo, e o mesmo mês comparado ano a ano</li></ul>
+    <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=kh5vl6le" data-pa="https://pay.hotmart.com/I108766603O?off=26rah6nb" data-nome="plus" href="https://pay.hotmart.com/I108766603O?off=kh5vl6le">Quero o Plus</a>
+   </article>
+   <article class="plan" aria-labelledby="hPPremium">
+    <h3 id="hPPremium">Premium</h3>
+    <p class="price"><b data-m="R$ 77" data-a="R$ 647">R$ 77</b><span data-m="/mês" data-a="/ano">/mês</span></p>
+    <p class="who">Para quem vende há anos e quer o histórico mais longo na mesma tela.</p>
+    <ul><li>5 anos ou mais de histórico, até onde a plataforma guardar (o painel busca até cerca de 6 anos)</li><li>Tudo do Plus</li><li>Seus coprodutores e afiliados de todos esses anos, no mesmo extrato</li></ul>
+    <a class="btn wide ghost" data-pm="https://pay.hotmart.com/I108766603O?off=zoisskpv" data-pa="https://pay.hotmart.com/I108766603O?off=m2wodv7p" data-nome="premium" href="https://pay.hotmart.com/I108766603O?off=zoisskpv">Quero o Premium</a>
+   </article>
+  </div>
+  <p class="micro">7 dias de garantia em todos os planos. Cancela quando quiser, pela Hotmart. Funciona com Hotmart e Kiwify, Eduzz chegando. Óli no líquido.</p>
+ </div>
+</section>
+
+<!-- 4.5 E-mail opcional -->
+<section class="alt mail" id="email">
+ <div class="wrap narrow">
+  <div class="card">
+   <h2 style="font-size:clamp(24px,5.6vw,32px)">Quer refazer a conta depois?</h2>
+   <p style="margin:0 0 16px">Deixe seu e-mail e a Óli manda o link desta calculadora. Assim você refaz a conta quando fechar o mês. Depois chegam 5 e-mails curtos sobre líquido, coprodutores e contador.</p>
+   <!-- Posta em /lista.php. Usar a versão de pagina/servidor/lista.php: com origem=calculadora ela aceita só o e-mail,
+        grava em calculadora.csv e manda o e-mail 0 na hora. nome/plataforma escondidos ficam por compatibilidade com o lista.php antigo. -->
+   <form id="mailForm" novalidate>
+    <label for="iEmail">Seu e-mail</label>
+    <input id="iEmail" name="email" type="email" autocomplete="email" required maxlength="160" aria-describedby="mailErr">
+    <input type="hidden" name="nome" value="Calculadora">
+    <input type="hidden" name="plataforma" value="Outra">
+    <input type="hidden" name="whatsapp" value="">
+    <input type="hidden" name="origem" value="calculadora">
+    <input type="hidden" name="event_id" id="leadEventId" value="">
+    <div class="hp" aria-hidden="true"><label>Não preencha<input name="site" tabindex="-1" autocomplete="off"></label></div>
+    <p class="err" id="mailErr" role="alert"></p>
+    <button class="btn wide" type="submit" id="mailBtn">Quero receber</button>
+    <p class="micro" style="margin:0">Sem spam. Você sai da lista com um clique. <a href="/privacidade">Política de privacidade</a></p>
+   </form>
+   <p id="mailOk" role="status" hidden style="margin:0;font-weight:700;color:var(--you)">Pronto! A Óli vai te escrever em breve. Se não achar o e-mail, olhe no spam ou em Promoções.</p>
+  </div>
+ </div>
+</section>
+
+<!-- 5. VSL longo (copy-base seção 5) ainda não produzido: seção retirada. O vídeo de apresentação do topo cumpre esse papel. -->
+
+<!-- Conexão -->
+<section class="alt" id="seguranca">
+ <div class="wrap narrow">
+  <ul class="chips" aria-label="Como a conexão funciona"><li>Hotmart e Kiwify numa tela só</li><li>Tabela pronta para o contador</li><li>Atualiza sozinho, de hora em hora</li></ul>
+  <div class="quote">
+   <div class="oli oli-orig" role="img" aria-label="A Óli"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
+   <blockquote>“Você conecta a sua Hotmart em poucos minutos, e eu faço a leitura e trago tudo para você no painel. Ele se atualiza sozinho, de hora em hora. Hoje funciona com a Hotmart e a Kiwify, somando as duas, e a Eduzz está chegando.”<br><b style="display:block;margin-top:8px;font-size:14px;color:var(--goldtx)">Óli, do VendasView</b></blockquote>
+  </div>
+ </div>
+</section>
+
+<!-- Perguntas frequentes: copy base, seção 13 -->
+<section id="faq">
+ <div class="wrap narrow">
+  <h2>Perguntas frequentes</h2>
+  <details><summary>Como funciona a conexão com a minha conta?</summary>
+   <p>Você conecta a sua Hotmart em poucos minutos, e eu faço a leitura e trago tudo para você no painel. Com a Kiwify é do mesmo jeito: é só seguir os passos da tela de conexão. Depois disso, o painel se atualiza sozinho, de hora em hora.</p>
+  </details>
+  <details><summary>Funciona com quais plataformas?</summary>
+   <p>Com a Hotmart e a Kiwify, juntas ou separadas. A Eduzz está chegando, ainda sem data.</p>
+  </details>
+  <details><summary>De quanto em quanto tempo os números atualizam?</summary>
+   <p>O painel atualiza sozinho, de hora em hora. Você não precisa importar nada nem clicar em atualizar.</p>
+  </details>
+  <details><summary>Quanto histórico de vendas eu vejo?</summary>
+   <p>Fundador e Essencial mostram os últimos 12 meses. Para ver 3 anos (Plus) ou 5 anos ou mais (Premium), há planos com mais histórico, que também aparecem dentro do painel. <a href="#planos">Ver todos os planos</a></p>
+  </details>
+  <details><summary>O VendasView é da Hotmart ou da Kiwify?</summary>
+   <p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
+  </details>
+ </div>
+</section>
+
+<!-- Garantia + CTA final -->
+<section class="alt" id="garantia">
+ <div class="wrap narrow final">
+  <div class="oli oli-com" role="img" aria-label="A Óli comemorando"><img src="oli.svg" alt="" width="1360" height="700" loading="lazy"></div>
+  <div>
+   <h2>7 dias de garantia</h2>
+   <p style="margin:0 0 18px">E você tem 7 dias de garantia. Assina, conecta, olha seus números. Se achar que não vale, pede o reembolso e recebe tudo de volta.</p>
+   <a class="btn" href="#oferta">Quero ver meu líquido</a>
+   <p class="bord">Bruto é o que você vende. Líquido é o que fica. Óli no líquido.</p>
+  </div>
+ </div>
+</section>
+</main>
 
 <footer>
-  <div class="wrap">
-    <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span></div></a>
-    <p style="margin:8px 0 0">Veja quanto cada venda deixa no seu bolso.</p>
-    <nav><a href="/privacidade.html">Política de Privacidade</a><a href="/demo/">Painel de exemplo</a><a href="#lista">Lista de espera</a></nav>
-    <p>O VendasView é um produto independente e não é afiliado, patrocinado nem endossado pela Hotmart, Kiwify, Eduzz ou Monetizze. Os nomes dessas plataformas são marcas de seus respectivos donos e aparecem aqui só para indicar compatibilidade.</p>
-    <p>© 2026 VendasView · Marca com pedido de registro no INPI.</p>
-  </div>
+ <div class="wrap">
+  <a class="brand" href="/"><svg aria-hidden="true"><use href="#logo"/></svg><div class="word">Vendas<span>View</span><small>Seu lucro de verdade, numa tela só.</small></div></a>
+  <p style="margin:12px 0 0">Hotmart e Kiwify, Eduzz chegando.</p>
+  <nav><a href="/privacidade">Política de privacidade</a><a href="/demo/">Painel de exemplo</a><a href="/ajuda">Ajuda</a><a href="mailto:suporte@vendasview.com">suporte@vendasview.com</a></nav>
+  <p>VendasView é uma ferramenta independente, sem vínculo com a Hotmart nem com a Kiwify.</p>
+  <p>© 2026 VendasView</p>
+ </div>
 </footer>
 
+<div class="sticky" id="sticky" aria-hidden="true">
+ <p><b>Fundador: R$ 297/ano</b>Só 100 vagas</p>
+ <a class="btn small" href="#oferta" tabindex="-1">Quero ser Fundador</a>
+</div>
+
+<div class="cookie" id="cookie" role="region" aria-label="Aviso de cookies" hidden>
+ <p>Usamos cookies para o site funcionar e para medir nossos anúncios. Os valores da calculadora não são enviados. <a href="/privacidade">Política de privacidade</a></p>
+ <button class="btn small ghost" type="button" id="cookieNo">Só os essenciais</button>
+ <button class="btn small" type="button" id="cookieOk">Aceitar</button>
+</div>
+
 <script>
+/* ============================================================
+   CONFIGURAÇÃO (trocar antes de publicar)
+   ============================================================ */
+var VV_CONFIG = {
+  checkout: {
+    fundador:  'https://pay.hotmart.com/I108766603O?off=9sooym7d',          // URL do checkout Hotmart da oferta Fundador
+    essencial: 'https://pay.hotmart.com/I108766603O?off=iudzhmhh',         // URL do checkout Hotmart do Essencial mensal
+    anual:     'https://pay.hotmart.com/I108766603O?off=pp4rp5ey'    // só na versão B
+  },
+  todosPlanos: '#TODOS_OS_PLANOS',             // URL da página de todos os planos (Hotmart)
+  vagasUrl: 'https://vendasview.com/app/vagas.php', // contador real de Fundadores (app)
+  vagasRestantes: null,      // número real de vagas (null = não mostra o contador, só "100 primeiras")
+  fundadorEsgotado: false,   // true = versão B (sai Fundador, entra Essencial anual em destaque)
+  corteQualificado: 20000    // CalculoQualificado: bruto >= R$ 20.000 e (afiliados > 0% ou coprodução > 0%)
+};
+
 (function(){
-  var f=document.getElementById('f'),err=document.getElementById('err'),bt=document.getElementById('bt');
-  f.addEventListener('submit',function(e){
-    e.preventDefault();err.textContent='';
-    var d=new FormData(f);
-    if(!String(d.get('nome')||'').trim()){err.textContent='Escreva seu nome.';return}
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(d.get('email')||'').trim())){err.textContent='Confira seu e-mail.';return}
-    if(!d.get('plataforma')){err.textContent='Escolha a plataforma onde você vende.';return}
-    bt.disabled=true;bt.textContent='Enviando...';
-    fetch('/lista.php',{method:'POST',body:d}).then(function(r){return r.json().catch(function(){return {ok:false}})}).then(function(j){
-      if(j&&j.ok){f.hidden=true;document.getElementById('ok').style.display='block'}
-      else{throw new Error((j&&j.erro)||'')}
-    }).catch(function(x){err.textContent=x.message||'Não foi possível enviar agora. Tente de novo em instantes.';bt.disabled=false;bt.textContent='Quero minha condição de fundador'});
+  'use strict';
+  var d = document, w = window;
+  function $(id){ return d.getElementById(id); }
+
+  /* ---------- Eventos (pixel + dataLayer, com event_id para dedupe com CAPI) ---------- */
+  var sent = {};
+  function newEventId(name){ return name + '.' + Date.now().toString(36) + '.' + Math.random().toString(36).slice(2, 10); }
+  function vvEvent(name, params, opts){
+    opts = opts || {};
+    if (opts.once && sent[name]) return null;
+    sent[name] = true;
+    var id = opts.eventId || newEventId(name);
+    params = params || {};
+    try { if (typeof w.fbq === 'function') w.fbq(opts.standard ? 'track' : 'trackCustom', name, params, { eventID: id }); } catch (e) {}
+    var dl = { event: name, event_id: id };
+    for (var k in params) if (Object.prototype.hasOwnProperty.call(params, k)) dl[k] = params[k];
+    (w.dataLayer = w.dataLayer || []).push(dl);
+    return id;
+  }
+  w.vvEvent = vvEvent;
+
+  /* ---------- Checkout: repassa sck / src / utm_* da URL da página ---------- */
+  var PASS = ['sck','src','utm_source','utm_medium','utm_campaign','utm_content','utm_term','xcod'];
+  function checkoutUrl(base){
+    var q = new URLSearchParams(w.location.search), out = [];
+    PASS.forEach(function(k){ var v = q.get(k); if (v) out.push([k, v]); });
+    if (!out.length) return base;
+    if (/^https?:/i.test(base)) {
+      var u = new URL(base);
+      out.forEach(function(p){ if (!u.searchParams.has(p[0])) u.searchParams.set(p[0], p[1]); });
+      return u.toString();
+    }
+    return base + (base.indexOf('?') < 0 ? '?' : '&') + out.map(function(p){ return encodeURIComponent(p[0]) + '=' + encodeURIComponent(p[1]); }).join('&');
+  }
+  /* Enquanto os links da Hotmart não existem: botões levam ao e-mail e "Ver todos os planos" some. */
+  if (VV_CONFIG.todosPlanos && /^https?:/i.test(VV_CONFIG.todosPlanos)) {
+    Array.prototype.forEach.call(d.querySelectorAll('a[href="#TODOS_OS_PLANOS"]'), function(a){ a.href = VV_CONFIG.todosPlanos; });
+  } else {
+    Array.prototype.forEach.call(d.querySelectorAll('a[href="#TODOS_OS_PLANOS"]'), function(a){ var m = a.closest('.more'); if (m) m.hidden = true; else a.replaceWith(d.createTextNode('')); });
+  }
+  var ckLinks = d.querySelectorAll('[data-checkout]');
+  Array.prototype.forEach.call(ckLinks, function(a){
+    var plano = a.getAttribute('data-checkout');
+    var base = VV_CONFIG.checkout[plano] || a.getAttribute('href');
+    a.href = /^https?:/i.test(base) ? checkoutUrl(base) : '#email';
+    a.addEventListener('click', function(ev){
+      vvEvent('CliqueAssinar', { plano: plano });
+      if (/^https?:/i.test(a.href)) { // dá tempo de o pixel sair antes de ir para a Hotmart
+        ev.preventDefault();
+        var href = a.href;
+        setTimeout(function(){ w.location.href = href; }, 250);
+      }
+    });
   });
+
+
+  /* ---------- Todos os planos: mensal/anual ---------- */
+  var swM = $('swM'), swA = $('swA'), pBtns = d.querySelectorAll('#planos [data-pm]');
+  function setCiclo(anual){
+    swM.setAttribute('aria-pressed', anual ? 'false' : 'true'); swA.setAttribute('aria-pressed', anual ? 'true' : 'false');
+    Array.prototype.forEach.call(d.querySelectorAll('#planos [data-m]'), function(el){ el.textContent = el.getAttribute(anual ? 'data-a' : 'data-m'); });
+    Array.prototype.forEach.call(pBtns, function(b){ b.href = checkoutUrl(b.getAttribute(anual ? 'data-pa' : 'data-pm')); });
+  }
+  swM.addEventListener('click', function(){ setCiclo(false); });
+  swA.addEventListener('click', function(){ setCiclo(true); });
+  Array.prototype.forEach.call(pBtns, function(b){
+    b.addEventListener('click', function(ev){
+      var anual = swA.getAttribute('aria-pressed') === 'true';
+      vvEvent('CliqueAssinar', { plano: b.getAttribute('data-nome') + (anual ? '-anual' : '-mensal') });
+      ev.preventDefault(); var href = b.href; setTimeout(function(){ w.location.href = href; }, 250);
+    });
+  });
+  setCiclo(false);
+
+  /* ---------- Versão A/B da oferta e contador de vagas ---------- */
+  function versaoB(){
+    $('planFundador').hidden = true;
+    var ess = $('planEssencial');
+    ess.classList.add('star');
+    var ab = $('planAnual'); ab.hidden = false; ess.parentNode.appendChild(ab);
+    var essBtn = ess.querySelector('.btn'); essBtn.classList.remove('ghost');
+    var st = $('sticky'); if (st) st.remove();
+  }
+  function mostraVagas(n){
+    if (n <= 0) { versaoB(); return; }
+    $('vagas').textContent = String(n); $('vagasRest').hidden = false;
+  }
+  if (VV_CONFIG.fundadorEsgotado) versaoB();
+  else if (typeof VV_CONFIG.vagasRestantes === 'number') mostraVagas(VV_CONFIG.vagasRestantes);
+  else if (VV_CONFIG.vagasUrl && w.fetch) {
+    fetch(VV_CONFIG.vagasUrl, { cache: 'no-store' })
+      .then(function(r){ return r.ok ? r.json() : null; })
+      .then(function(j){ if (j && typeof j.restantes === 'number') mostraVagas(j.restantes); })
+      .catch(function(){});
+  }
+
+  /* ---------- Vídeo do topo: compacto no celular, abre ao tocar ---------- */
+  var vA = $('vApresentacao'), vPlay = $('vPlay'), vcard = $('vcard');
+  vPlay.addEventListener('click', function(){
+    vcard.classList.add('open'); vPlay.hidden = true; vA.controls = true;
+    var p = vA.play(); if (p && p.catch) p.catch(function(){});
+  });
+  vA.addEventListener('play', function(){ vPlay.hidden = true; });
+
+  /* ---------- Calculadora (roda só no navegador; nada é enviado) ---------- */
+  var form = $('calcForm'), fields = $('fields'), solo = $('soloMsg'), result = $('result');
+  var fmt = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 });
+  function brl(n){ return 'R$ ' + fmt.format(n); }
+  function choice(){ var r = form.querySelector('input[name=divide]:checked'); return r ? r.value : null; }
+  function started(){ vvEvent('CalculoIniciado', {}, { once: true }); }
+
+  function applyChoice(){
+    var c = choice(); if (!c) return;
+    $('eDivide').textContent = '';
+    started();
+    fields.hidden = false;
+    solo.hidden = c !== 'solo';
+    Array.prototype.forEach.call(fields.querySelectorAll('.f[data-show]'), function(f){
+      f.hidden = f.getAttribute('data-show').split(' ').indexOf(c) < 0;
+    });
+  }
+  Array.prototype.forEach.call(form.querySelectorAll('input[name=divide]'), function(r){ r.addEventListener('change', applyChoice); });
+
+  // máscara de reais: só a parte inteira, com ponto de milhar
+  Array.prototype.forEach.call(fields.querySelectorAll('input.money'), function(ib){
+    ib.addEventListener('input', function(){
+      var raw = ib.value.split(',')[0].replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 10);
+      ib.value = raw ? fmt.format(Number(raw)) : '';
+    });
+  });
+  function plats(){ return Array.prototype.map.call(form.querySelectorAll('input[name=plat]:checked'), function(x){ return x.value; }); }
+  function applyPlats(){
+    var ps = plats();
+    Array.prototype.forEach.call(fields.querySelectorAll('.f[data-plat]'), function(f){ f.hidden = ps.indexOf(f.getAttribute('data-plat')) < 0; });
+    Array.prototype.forEach.call(fields.querySelectorAll('.both'), function(b){ b.hidden = ps.length < 2; });
+    if (ps.length) $('ePlat').textContent = '';
+  }
+  Array.prototype.forEach.call(form.querySelectorAll('input[name=plat]'), function(x){ x.addEventListener('change', applyPlats); x.addEventListener('change', started, { once: true }); });
+  applyPlats();
+  Array.prototype.forEach.call(fields.querySelectorAll('input'), function(i){ i.addEventListener('input', started, { once: true }); });
+
+  function money(v){ var s = String(v || '').split(',')[0].replace(/\D/g, ''); return s ? Number(s) : NaN; }
+  function pct(v){ var s = String(v || '').trim().replace('%', '').replace(',', '.'); if (s === '') return NaN; var n = Number(s); return isFinite(n) ? n : NaN; }
+  function setErr(name, msg){
+    var box = fields.querySelector('.f[data-f="' + name + '"]'), e = box.querySelector('.ferr'), inp = box.querySelector('input');
+    e.textContent = msg || '';
+    if (msg) { box.setAttribute('aria-invalid', 'true'); inp.setAttribute('aria-invalid', 'true'); }
+    else { box.removeAttribute('aria-invalid'); inp.removeAttribute('aria-invalid'); }
+    return !msg;
+  }
+
+  // Nota de cálculo (copy-base 4.2): taxa sobre o bruto; comissão de afiliado sobre o que sobra,
+  // só na fatia de vendas que veio de afiliado; coprodução sobre o que sobra depois disso.
+  function calcular(v){
+    var taxa = v.bruto * v.taxa / 100;
+    var r1 = v.bruto - taxa;
+    var afil = r1 * (v.afilShare / 100) * (v.afilComm / 100);
+    var r2 = r1 - afil;
+    var copro = r2 * v.copro / 100;
+    return { taxa: taxa, afil: afil, copro: copro, liquido: r2 - copro };
+  }
+  w.vvCalcular = calcular;
+  function roundTo(n, step){ return Math.round(n / step) * step; }
+  function roundMain(n){ return n >= 1000 ? roundTo(n, 1000) : roundTo(n, 100); }
+  function roundPart(n){ return n >= 100 ? roundTo(n, 100) : roundTo(n, 10); }
+
+  form.addEventListener('submit', function(ev){
+    ev.preventDefault();
+    var c = choice();
+    if (!c) { $('eDivide').textContent = 'Escolha uma das opções acima.'; form.querySelector('input[name=divide]').focus(); return; }
+    var hasA = c === 'afil' || c === 'dois', hasC = c === 'copro' || c === 'dois';
+    var ps = plats();
+    if (!ps.length) { $('ePlat').textContent = 'Marque pelo menos uma plataforma.'; form.querySelector('input[name=plat]').focus(); return; }
+    var v = {
+      afilShare: hasA ? pct($('iAfilShare').value) : 0,
+      afilComm:  hasA ? pct($('iAfilComm').value) : 0,
+      copro:     hasC ? pct($('iCopro').value) : 0
+    };
+    var ok = true, PE = 'Coloque um número de 0 a 100.', per = {};
+    ['H','K'].forEach(function(c){
+      var on = ps.indexOf(c) >= 0;
+      var br = money($('iBruto' + c).value), tx = pct($('iTaxa' + c).value);
+      ok = setErr('bruto' + c, on && !(br > 0) ? 'Coloque quanto você vendeu no mês, em reais.' : '') && ok;
+      ok = setErr('taxa' + c, on && !(tx >= 0 && tx <= 100) ? PE : '') && ok;
+      if (on) per[c] = { bruto: br, taxa: tx };
+    });
+    ['afilShare','afilComm','copro'].forEach(function(k){
+      var shown = k === 'copro' ? hasC : hasA;
+      ok = setErr(k, shown && !(v[k] >= 0 && v[k] <= 100) ? PE : '') && ok;
+    });
+    if (!ok) { var bad = fields.querySelector('input[aria-invalid]'); if (bad) bad.focus(); return; }
+
+    var r = { taxa: 0, afil: 0, copro: 0, liquido: 0 }, rp = {};
+    v.bruto = 0;
+    Object.keys(per).forEach(function(c){
+      var x = calcular({ bruto: per[c].bruto, taxa: per[c].taxa, afilShare: v.afilShare, afilComm: v.afilComm, copro: v.copro });
+      rp[c] = x; v.bruto += per[c].bruto;
+      ['taxa','afil','copro','liquido'].forEach(function(k){ r[k] += x[k]; });
+    });
+    var duas = ps.length > 1;
+    $('rDuas').hidden = !duas;
+    $('rTaxaLbl').textContent = duas ? 'taxas das plataformas' : 'taxa da plataforma';
+    $('rBruto').textContent = brl(v.bruto);
+    var liqMain = roundMain(r.liquido);
+    if (duas) {
+      var lh = roundPart(rp.H.liquido), lk = roundPart(rp.K.liquido);
+      $('rLiqH').textContent = brl(lh); $('rLiqK').textContent = brl(lk); $('rLiqT').textContent = brl(lh + lk);
+      liqMain = lh + lk;
+    }
+    $('rComp').hidden = !duas;
+    $('rLiq').textContent = brl(liqMain);
+    $('rTaxa').textContent = brl(roundPart(r.taxa));
+    $('rAfil').textContent = brl(roundPart(r.afil));
+    $('rCopro').textContent = brl(roundPart(r.copro));
+    var li = $('rList').querySelectorAll('li');
+    Array.prototype.forEach.call(li, function(el){
+      var k = el.getAttribute('data-k');
+      el.hidden = (k === 'afil' && !hasA) || (k === 'copro' && !hasC);
+      el.classList.remove('on');
+    });
+    ['Taxa','Afil','Copro','You'].forEach(function(k){ $('b' + k).style.width = '0'; });
+    result.hidden = false;
+
+    // animação: parcelas uma por vez, termina no verde
+    var vis = Array.prototype.filter.call(li, function(el){ return !el.hidden; });
+    var widths = { taxa: r.taxa, afil: r.afil, copro: r.copro, you: r.liquido };
+    vis.forEach(function(el, i){
+      setTimeout(function(){
+        el.classList.add('on');
+        var k = el.getAttribute('data-k');
+        $('b' + k.charAt(0).toUpperCase() + k.slice(1)).style.width = (Math.max(0, widths[k]) / v.bruto * 100) + '%';
+      }, 120 + i * 380);
+    });
+    setTimeout(function(){ $('bYou').style.width = (Math.max(0, r.liquido) / v.bruto * 100) + '%'; $('rLiq').classList.add('lit'); }, 120 + vis.length * 380);
+    $('rLiq').classList.remove('lit');
+    $('resH').focus({ preventScroll: true });
+    result.scrollIntoView({ behavior: w.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+
+    // eventos: nunca mandar o valor do faturamento
+    var afilSim = hasA && v.afilShare > 0 && v.afilComm > 0;
+    var coproSim = hasC && v.copro > 0;
+    var neutros = { copro: coproSim ? 'sim' : 'nao', afil: afilSim ? 'sim' : 'nao', plataformas: String(ps.length) };
+    vvEvent('CalculoConcluido', neutros, { once: true });
+    if (v.bruto >= VV_CONFIG.corteQualificado && (afilSim || coproSim)) {
+      vvEvent('CalculoQualificado', { faixa: v.bruto >= 50000 ? 'B' : 'A', copro: neutros.copro, afil: neutros.afil, plataformas: neutros.plataformas }, { once: true });
+    }
+    showSticky = true; updateSticky();
+  });
+
+  /* ---------- E-mail opcional ---------- */
+  var mf = $('mailForm'), me = $('mailErr'), mb = $('mailBtn');
+  mf.addEventListener('submit', function(ev){
+    ev.preventDefault(); me.textContent = '';
+    var email = $('iEmail').value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { me.textContent = 'Esse e-mail parece incompleto. Confira, por favor.'; $('iEmail').focus(); return; }
+    var eid = newEventId('Lead'); $('leadEventId').value = eid;
+    mb.disabled = true;
+    fetch('/lista.php', { method: 'POST', body: new FormData(mf) })
+      .then(function(r){ return r.json().catch(function(){ return { ok: false }; }); })
+      .then(function(j){
+        if (!j || !j.ok) throw new Error((j && j.erro) || '');
+        vvEvent('Lead', {}, { standard: true, eventId: eid });
+        mf.hidden = true; $('mailOk').hidden = false;
+      })
+      .catch(function(x){ me.textContent = x.message || 'Não foi possível enviar agora. Tente de novo em instantes.'; mb.disabled = false; });
+  });
+
+  /* ---------- Barra fixa (celular) e aviso de cookies ---------- */
+  var sticky = $('sticky'), cookie = $('cookie'), showSticky = false, offerVisible = false;
+  function updateSticky(){
+    if (!sticky || !sticky.isConnected) return;
+    var on = showSticky && !offerVisible && cookie.hidden;
+    sticky.classList.toggle('show', on);
+    sticky.setAttribute('aria-hidden', on ? 'false' : 'true');
+    sticky.querySelector('a').tabIndex = on ? 0 : -1;
+  }
+  if ('IntersectionObserver' in w) {
+    new IntersectionObserver(function(es){ es.forEach(function(e){ offerVisible = e.isIntersecting; }); updateSticky(); }, { threshold: 0.05 }).observe($('oferta'));
+    new IntersectionObserver(function(es){ es.forEach(function(e){ if (!e.isIntersecting && e.boundingClientRect.top < 0) showSticky = true; }); updateSticky(); }).observe($('calc'));
+  }
+  var ck = null; try { ck = w.localStorage.getItem('vv_cookie_ok'); } catch (e) {}
+  if (!ck) cookie.hidden = false;
+  function cookieChoice(v){ cookie.hidden = true; try { w.localStorage.setItem('vv_cookie_ok', v); } catch (e) {} if (v === '1' && w.vvLoadPixel) w.vvLoadPixel(); updateSticky(); }
+  $('cookieOk').addEventListener('click', function(){ cookieChoice('1'); });
+  $('cookieNo').addEventListener('click', function(){ cookieChoice('0'); });
 })();
 </script>
 </body>

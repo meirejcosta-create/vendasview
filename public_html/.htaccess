@@ -1,0 +1,8 @@
+# Endereços sem ".html" (03/12/2026): /ajuda e /privacidade
+RewriteEngine On
+RewriteCond %{THE_REQUEST} \s/+(ajuda|privacidade)\.html[\s?] [NC]
+RewriteRule ^ /%1 [R=301,L]
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+RewriteRule ^([a-z0-9-]+)/?$ $1.html [L]
